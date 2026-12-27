@@ -157,12 +157,12 @@ Tier 2 now also triggers on keyboard focus (`Win+T`, arrow navigation), since no
 | Pinned icon (idle) | `#333333` | `#404040` | full chroma, L ≤ 0.45 | — |
 | Running app icon | `#404040` | `#4D4D4D` | full chroma, L ≤ 0.45 | — |
 | Running indicator (pill) | hidden | `#404040` | `#666666` | — |
-| Clock | `#333333` | `#404040` | `#666666` | — |
-| Start glyph | `#333333` | `#404040` | `#666666` | — |
+| Clock and drawn glyphs | `#333333` | `#404040` | `#B3B3B3` | — |
+| Start glyph | `#333333` | `#404040` | `#B3B3B3` | — |
 | Tray icons | `#333333` | `#404040` | full chroma, L ≤ 0.45 | — |
 | Notification badge | `#B3B3B3`, pulsed | `#B3B3B3`, pulsed | accent, steady | accent, steady |
 
-Tier 1 is one step darker than v1 throughout, per §2.2. Tier 2 greys drop from `#808080` to `#666666` for the same reason — against a pure black background, 26.6 nits is emphatically legible.
+Tier 1 is one step darker than v1 throughout, per §2.2. The indicator's Tier 2 grey drops from `#808080` to `#666666` for the same reason. The clock, the drawn glyphs and Start dropped with it until 0.8, when they went to `#B3B3B3`, the icons' own luminance cap: users found them too dim to read beside full-colour icons, and Tier 2 is a small share of the day.
 
 ### 3.2 The Tier 2 luminance cap
 

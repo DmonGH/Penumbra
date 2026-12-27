@@ -15,8 +15,9 @@ public class TierTests
     [InlineData(BarElement.RunningIndicator, Tier.Engaged, "#666666")]
     [InlineData(BarElement.Clock, Tier.Dormant, "#333333")]
     [InlineData(BarElement.Clock, Tier.Ambient, "#404040")]
-    [InlineData(BarElement.Clock, Tier.Engaged, "#666666")]
+    [InlineData(BarElement.Clock, Tier.Engaged, "#B3B3B3")]
     [InlineData(BarElement.StartGlyph, Tier.Dormant, "#333333")]
+    [InlineData(BarElement.StartGlyph, Tier.Engaged, "#B3B3B3")]
     [InlineData(BarElement.TrayIcon, Tier.Dormant, "#333333")]
     [InlineData(BarElement.NotificationBadge, Tier.Dormant, "#B3B3B3")]
     public void Section31_Table_Reproduces(BarElement element, Tier tier, string hex)
@@ -72,13 +73,20 @@ public class TierTests
     }
 
     [Fact]
-    public void Tier2_Greys_Dropped_From_808080_To_666666()
+    public void The_Engaged_Clock_Is_Easy_To_Read_And_No_Brighter_Than_The_Icons()
     {
-        // §3.1: against a pure black background, 26.6 nits is emphatically legible.
-        Rgb tier2 = TierPalette.Appearance(BarElement.Clock, Tier.Engaged).Colour;
+        // WCAG contrast against the bar's pure black. The date is the clock at 75% opacity, which
+        // WPF blends in encoded values, so it is the harder of the two to read.
+        static double Contrast(Rgb colour) => (Srgb.RelativeLuminance(colour) + 0.05) / 0.05;
 
-        Assert.Equal(Rgb.FromHex("#666666"), tier2);
-        Assert.True(WearModel.Rate(tier2) < WearModel.Rate(Rgb.FromHex("#808080")));
+        Rgb time = TierPalette.Appearance(BarElement.Clock, Tier.Engaged).Colour;
+        byte faded = (byte)Math.Round(time.R * 0.75);
+
+        Assert.True(Contrast(time) >= 7.0, $"time {Contrast(time):F1}:1");
+        Assert.True(Contrast(new Rgb(faded, faded, faded)) >= 4.5, "date");
+
+        // #B3B3B3 is the 8-bit grey nearest the cap, 0.17% above it.
+        Assert.True(Srgb.RelativeLuminance(time) <= TierPalette.Tier2LuminanceCap * 1.005);
     }
 
     [Fact]

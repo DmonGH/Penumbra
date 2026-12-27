@@ -54,8 +54,16 @@ public readonly record struct TierRender(Rgb Monochrome, double ChromaBlend, boo
 /// The tier values of design-spec §3.1, and the §3.4 rule for interpolating between them.
 /// </summary>
 /// <remarks>
-/// Tier 1 sits one step darker than v1 throughout, and Tier 2's greys drop from <c>#808080</c> to
-/// <c>#666666</c>: against pure black, 26.6 nits is emphatically legible (§3.1).
+/// <para>
+/// Tier 1 sits one step darker than v1 throughout (§3.1).
+/// </para>
+/// <para>
+/// <b>The clock, the drawn glyphs and Start reach <c>#B3B3B3</c> at Tier 2</b>, the light the icons
+/// beside them are capped to. They used to stop at <c>#666666</c>, on the reasoning that 26.6 nits
+/// is legible against pure black. In use it was the dimmest thing on a lit bar: 3.7:1 against
+/// black, and 2.5:1 for the date, which is drawn at 75%. It costs light only while the pointer is
+/// on the bar; Tiers 0 and 1, which are nearly all of the wear, are unchanged.
+/// </para>
 /// </remarks>
 public static class TierPalette
 {
@@ -129,7 +137,7 @@ public static class TierPalette
             {
                 Tier.Dormant => TierAppearance.Solid("#333333"),
                 Tier.Ambient => TierAppearance.Solid("#404040"),
-                _ => TierAppearance.Solid("#666666"),
+                _ => TierAppearance.Solid("#B3B3B3"),
             },
 
             BarElement.TrayIcon => tier switch
