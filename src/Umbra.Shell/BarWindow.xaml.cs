@@ -3894,18 +3894,31 @@ internal partial class BarWindow : AppBarWindow
         // because the pointer crossed the bar is the bar reacting to traffic.
         ClearPanelsFor(BarPanel.Picker);
 
-        Point inWindow = element.TransformToAncestor(this).Transform(new Point(0, 0));
+        // Measured on screen rather than from this window's Left and Top, in physical pixels over
+        // this monitor's scale: the one set of numbers the preview, the cursor and the work area
+        // can all be read in when the monitors differ in scale.
+        double scale = DpiScale <= 0 ? 1.0 : DpiScale;
+        if (!Shell.ExplorerRestartWatch.TryMeasure(
+                new System.Windows.Interop.WindowInteropHelper(this).Handle, out Umbra.Core.Layout.Rect work, out Umbra.Core.Layout.Rect self))
+        {
+            BringUpLog.Write("picker: could not measure the bar's monitor");
+            return;
+        }
 
+        System.Windows.Rect InDip(Umbra.Core.Layout.Rect r) =>
+            new(r.X / scale, r.Y / scale, r.Width / scale, r.Height / scale);
+
+        Point onScreen = element.PointToScreen(new Point(0, 0));
         System.Windows.Rect anchor = new(
-            Left + inWindow.X, Top + inWindow.Y, element.ActualWidth, element.ActualHeight);
+            onScreen.X / scale, onScreen.Y / scale, element.ActualWidth, element.ActualHeight);
 
-        System.Windows.Rect bar = new(Left, Top, Width, Height);
+        System.Windows.Rect bar = InDip(self);
 
         BringUpLog.Write(string.Create(CultureInfo.InvariantCulture,
             $"picker open: {slot.Key} | {slot.Windows.Count} windows | " +
             $"anchor {anchor.Left:F1},{anchor.Top:F1} {anchor.Width:F0}x{anchor.Height:F0} DIP"));
 
-        WindowPicker picker = new(slot, anchor, bar, Metrics.Edge, DpiScale <= 0 ? 1.0 : DpiScale);
+        WindowPicker picker = new(slot, anchor, bar, InDip(work), Metrics.Edge, scale);
         // Only forget the picker if it is still the current one. A replaced picker that reports
         // its own dismissal late must not take its successor's reference with it — that is the
         // orphaning that left two previews on screen.
