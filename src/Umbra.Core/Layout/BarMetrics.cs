@@ -132,6 +132,17 @@ public readonly record struct BarMetrics
     /// <summary>Per-monitor DPI scale: 1.0 is 100%.</summary>
     public double Scale { get; }
 
+    /// <summary>
+    /// Whether Start and the row are at the top of a side bar, running down (<see cref="Alignment.Top"/>).
+    /// </summary>
+    public bool RowAtTop => Edge.IsVertical() && Alignment == Alignment.Top;
+
+    /// <summary>
+    /// Whether the row runs back from the far end of its axis: bottom-up on a side bar, unless it
+    /// has been put at the top.
+    /// </summary>
+    public bool RowRunsFromEnd => Edge.IsVertical() && !RowAtTop;
+
     /// <summary>The slot and its derived drift amplitudes.</summary>
     public SlotMetrics Slot { get; }
 
@@ -253,7 +264,8 @@ public readonly record struct BarMetrics
     /// </summary>
     /// <remarks>
     /// Slot 0 sits at the aligned end: leftmost on a horizontal bar (§7.1), bottom-most on a
-    /// vertical one (§7.3), so the Start button lands adjacent to where the Start menu opens.
+    /// vertical one (§7.3), so the Start button lands adjacent to where the Start menu opens. The
+    /// user can put it at the top of a vertical bar instead (<see cref="RowAtTop"/>).
     /// </remarks>
     public double SlotOrigin(int index, int slotCount, double axisLength)
     {
@@ -262,7 +274,7 @@ public readonly record struct BarMetrics
 
         double span = RowSpan(slotCount);
 
-        if (Edge.IsVertical())
+        if (RowRunsFromEnd)
         {
             double blockEnd = Alignment == Alignment.Center
                 ? (axisLength + span) / 2.0
@@ -320,7 +332,7 @@ public readonly record struct BarMetrics
     public Rect StartHitSlot(int slotCount, double screenWidth, double screenHeight)
     {
         Rect slot = HitSlot(0, slotCount, screenWidth, screenHeight);
-        if (Alignment != Alignment.Start) return slot;
+        if (Alignment == Alignment.Center) return slot;
 
         Rect reserved = ReservedRect(screenWidth, screenHeight);
 
@@ -330,7 +342,11 @@ public readonly record struct BarMetrics
             BarEdge.Bottom or BarEdge.Top =>
                 new Rect(reserved.X, reserved.Y, slot.Right - reserved.X, reserved.Height),
 
-            // Vertical: the row is bottom-aligned, so the corner is below the slot.
+            // Vertical at the top: the corner is above the slot.
+            BarEdge.Left or BarEdge.Right when RowAtTop =>
+                new Rect(reserved.X, reserved.Y, reserved.Width, slot.Bottom - reserved.Y),
+
+            // Vertical otherwise: the row is bottom-aligned, so the corner is below the slot.
             BarEdge.Left or BarEdge.Right =>
                 new Rect(reserved.X, slot.Y, reserved.Width, reserved.Bottom - slot.Y),
 

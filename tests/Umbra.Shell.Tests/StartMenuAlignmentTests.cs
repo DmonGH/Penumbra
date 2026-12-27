@@ -16,6 +16,8 @@ public class StartMenuAlignmentTests
     [InlineData(BarEdge.Left, Alignment.Center, 0)]
     [InlineData(BarEdge.Right, Alignment.Center, 0)]
     [InlineData(BarEdge.Left, Alignment.Start, 0)]
+    [InlineData(BarEdge.Left, Alignment.Top, 0)]
+    [InlineData(BarEdge.Bottom, Alignment.Top, 0)]
     public void The_Start_Menu_Follows_The_Start_Button(BarEdge edge, Alignment alignment, int taskbarAl)
     {
         Assert.Equal(taskbarAl, ShellHost.StartMenuAlignmentFor(edge, alignment));

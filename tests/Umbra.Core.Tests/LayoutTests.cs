@@ -348,6 +348,44 @@ public class LayoutTests
     }
 
     /// <summary>
+    /// Put at the top of a side bar, the row starts in the top corner and runs down, and Start's hit
+    /// rectangle reaches that corner.
+    /// </summary>
+    [Theory]
+    [InlineData(BarEdge.Left)]
+    [InlineData(BarEdge.Right)]
+    public void A_Row_At_The_Top_Of_A_Side_Bar_Runs_Down_From_The_Corner(BarEdge edge)
+    {
+        BarMetrics bar = new(edge, Alignment.Top);
+
+        Assert.False(bar.RowRunsFromEnd);
+        for (int i = 0; i < 5; i++)
+            Assert.Equal(bar.RowInset + i * bar.Slot.Pitch, bar.SlotOrigin(i, 5, ScreenHeight), 9);
+
+        Rect start = bar.StartHitSlot(5, ScreenWidth, ScreenHeight);
+        Assert.Equal(0.0, start.Y);
+        Assert.Equal(bar.StartHitExtent, start.Height, 9);
+        Assert.Equal(bar.ReservedExtent, start.Width, 9);
+        Assert.Equal(0.0, bar.StartTrailClearance(12));
+        Assert.Equal(0.0, bar.StartShift(3, 4));
+    }
+
+    /// <summary>On a top or bottom bar the same setting is simply the left.</summary>
+    [Theory]
+    [InlineData(BarEdge.Bottom)]
+    [InlineData(BarEdge.Top)]
+    public void Top_Is_Left_On_A_Horizontal_Bar(BarEdge edge)
+    {
+        BarMetrics top = new(edge, Alignment.Top);
+        BarMetrics left = new(edge, Alignment.Start);
+
+        for (int i = 0; i < 5; i++)
+            Assert.Equal(left.HitSlot(i, 5, ScreenWidth, ScreenHeight), top.HitSlot(i, 5, ScreenWidth, ScreenHeight));
+        Assert.Equal(
+            left.StartHitSlot(5, ScreenWidth, ScreenHeight), top.StartHitSlot(5, ScreenWidth, ScreenHeight));
+    }
+
+    /// <summary>
     /// The shift a centred Start is slid back from when an application opens or closes is exactly
     /// how far slot 0 of the block moved, so Start and the row's own slide travel together.
     /// </summary>

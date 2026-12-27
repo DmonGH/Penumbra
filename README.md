@@ -153,6 +153,8 @@ And the rest of what a taskbar owes you:
   make a position stick.
 - **Centred like Windows 11.** With the row centred, Start sits at the head of it rather than in
   the corner, and the Start menu opens centred to match.
+- **Down the side, either way up.** On a left or right bar, Start and the icons can be at the bottom,
+  beside where the Start menu opens, or at the top with the clock below, as Windows 10 had them.
 - **Real jump lists.** Right-click an icon for the application's own published tasks — "New private
   window", "New Code Session" — read from the same files Explorer reads.
 - **Show desktop** in the trailing corner, where it has always been.

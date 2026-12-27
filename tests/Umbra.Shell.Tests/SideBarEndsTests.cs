@@ -53,6 +53,22 @@ public class SideBarEndsTests
         Assert.True(from == 0.0 || to == metrics.AxisLength(ScreenWidth, ScreenHeight));
     }
 
+    /// <summary>
+    /// The row and the trailing group are at opposite ends of a side bar whenever the row is at one.
+    /// </summary>
+    [Theory]
+    [InlineData(Alignment.Start, VerticalAlignment.Bottom, VerticalAlignment.Top)]
+    [InlineData(Alignment.Top, VerticalAlignment.Top, VerticalAlignment.Bottom)]
+    [InlineData(Alignment.Center, VerticalAlignment.Center, VerticalAlignment.Top)]
+    public void The_Row_And_The_Clock_Are_At_Opposite_Ends(Alignment alignment, VerticalAlignment row, VerticalAlignment tray)
+    {
+        foreach (BarEdge edge in new[] { BarEdge.Left, BarEdge.Right })
+        {
+            Assert.Equal(row, BarWindow.RowVerticalAlignmentFor(new BarMetrics(edge, alignment)));
+            Assert.Equal(tray, BarWindow.TrayVerticalAlignmentFor(new BarMetrics(edge, alignment)));
+        }
+    }
+
     /// <summary>At the top of a side bar nothing is held back but the control itself.</summary>
     [Theory]
     [InlineData(BarEdge.Left)]

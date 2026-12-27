@@ -1282,7 +1282,9 @@ internal partial class BarWindow : AppBarWindow
 
     /// <inheritdoc cref="TrayHorizontalAlignment"/>
     internal static VerticalAlignment TrayVerticalAlignmentFor(BarMetrics metrics) =>
-        metrics.Edge.IsVertical() ? VerticalAlignment.Top : VerticalAlignment.Center;
+        !metrics.Edge.IsVertical() ? VerticalAlignment.Center
+        : metrics.RowAtTop ? VerticalAlignment.Bottom
+        : VerticalAlignment.Top;
 
     /// <summary>
     /// Whether the trailing group is pinned to the screen at its chevron end rather than its clock
@@ -1884,8 +1886,7 @@ internal partial class BarWindow : AppBarWindow
         IsVertical || Metrics.Alignment == Alignment.Center ? HorizontalAlignment.Center : HorizontalAlignment.Left;
 
     /// <inheritdoc cref="StartHorizontalAlignment"/>
-    public VerticalAlignment StartVerticalAlignment =>
-        IsVertical && Metrics.Alignment == Alignment.Start ? VerticalAlignment.Bottom : VerticalAlignment.Center;
+    public VerticalAlignment StartVerticalAlignment => RowVerticalAlignment;
 
     /// <summary>
     /// Room held clear on the far side of a centred Start button: the length of the row beside it.
@@ -1922,7 +1923,7 @@ internal partial class BarWindow : AppBarWindow
         get
         {
             double inset = Metrics.StartHitExtent - Metrics.Slot.Pitch;
-            return IsVertical ? new Thickness(0, 0, 0, inset) : new Thickness(inset, 0, 0, 0);
+            return LeadingMargin(inset);
         }
     }
 
@@ -2030,9 +2031,12 @@ internal partial class BarWindow : AppBarWindow
     /// </remarks>
     internal const double TrailingEdgePadding = 8.0;
 
-    public Thickness TrayMargin => IsVertical
-        ? new Thickness(0, TrailingReserved, 0, 0)
-        : new Thickness(0, 0, TrailingReserved, 0);
+    public Thickness TrayMargin => TrayVerticalAlignment switch
+    {
+        VerticalAlignment.Top => new Thickness(0, TrailingReserved, 0, 0),
+        VerticalAlignment.Bottom => new Thickness(0, 0, 0, TrailingReserved),
+        _ => new Thickness(0, 0, TrailingReserved, 0),
+    };
 
     /// <summary>
     /// Everything held back at the trailing end: the drift inset, the breathing room, and the
@@ -2050,13 +2054,18 @@ internal partial class BarWindow : AppBarWindow
     /// <b>At the top of a side bar, only the show-desktop control.</b> The inset and the padding are
     /// there for the clock, whose drift is not held inside a slot of its own. The first thing at the
     /// top of a side bar is a tray slot, which contains its own drift (P5), or with nothing hosted a
-    /// clock with room above its text in its own slot. Holding both back as well left the
-    /// group floating some 35 DIP below the corner with nothing in between.
+    /// clock with room above its text in its own slot. Holding both back as well left the group
+    /// floating some 35 DIP below the corner with nothing in between. At the bottom of a side bar the
+    /// clock is last again, so its inset is back; the padding is not, since the clock's slot already
+    /// has room above and below its text.
     /// </remarks>
     internal static double TrailingReservedFor(BarMetrics metrics) =>
-        TrayVerticalAlignmentFor(metrics) == VerticalAlignment.Top
-            ? ShowDesktopWidth
-            : metrics.TrailingInset + TrailingEdgePadding + ShowDesktopWidth;
+        TrayVerticalAlignmentFor(metrics) switch
+        {
+            VerticalAlignment.Top => ShowDesktopWidth,
+            VerticalAlignment.Bottom => metrics.TrailingInset + ShowDesktopWidth,
+            _ => metrics.TrailingInset + TrailingEdgePadding + ShowDesktopWidth,
+        };
 
     /// <summary>Slot pitch — the hit target's extent along the bar's long axis. 44 DIP.</summary>
     public double SlotPitch => Metrics.Slot.Pitch;
@@ -2235,10 +2244,11 @@ internal partial class BarWindow : AppBarWindow
     /// beside Start in the bottom corner and the row grows away from it (§7.3).
     /// </summary>
     /// <remarks>
-    /// Both alignments, because Start is in the bottom corner under both. See
-    /// <see cref="SlidingStackPanel.FromEnd"/> for what the top-down stack got wrong.
+    /// At the bottom and centred alike, because Start is the bottom-most slot under both. Put at the
+    /// top, Start is the top-most and the row runs down from it. See
+    /// <see cref="SlidingStackPanel.FromEnd"/> for what a top-down stack below Start got wrong.
     /// </remarks>
-    public bool RowRunsFromEnd => IsVertical;
+    public bool RowRunsFromEnd => Metrics.RowRunsFromEnd;
 
     /// <summary>
     /// Which point of the row holds still on screen as it grows and shrinks, read off the same
@@ -2251,14 +2261,17 @@ internal partial class BarWindow : AppBarWindow
     /// The row sits at the aligned end: bottom on a vertical bar (§7.3), left on a horizontal one
     /// (§7.1), so the Start button ends up adjacent to where the Start menu actually opens.
     /// </summary>
-    public VerticalAlignment RowVerticalAlignment =>
-        IsVertical && Metrics.Alignment == Alignment.Start
-            ? VerticalAlignment.Bottom
-            : VerticalAlignment.Center;
+    public VerticalAlignment RowVerticalAlignment => RowVerticalAlignmentFor(Metrics);
+
+    /// <inheritdoc cref="RowVerticalAlignment"/>
+    internal static VerticalAlignment RowVerticalAlignmentFor(BarMetrics metrics) =>
+        !metrics.Edge.IsVertical() || metrics.Alignment == Alignment.Center ? VerticalAlignment.Center
+        : metrics.RowAtTop ? VerticalAlignment.Top
+        : VerticalAlignment.Bottom;
 
     /// <inheritdoc cref="RowVerticalAlignment"/>
     public HorizontalAlignment RowHorizontalAlignment =>
-        !IsVertical && Metrics.Alignment == Alignment.Start
+        !IsVertical && Metrics.Alignment != Alignment.Center
             ? HorizontalAlignment.Left
             : HorizontalAlignment.Center;
 
@@ -2282,9 +2295,13 @@ internal partial class BarWindow : AppBarWindow
     /// along: past the inset at the aligned end, and past Start at the head of a centred block,
     /// which is centred with Start as one (<see cref="BarMetrics.RowLeadClearance"/>).
     /// </remarks>
-    public Thickness RowMargin => IsVertical
-        ? new Thickness(0, 0, 0, Metrics.RowLeadClearance)
-        : new Thickness(Metrics.RowLeadClearance, 0, 0, 0);
+    public Thickness RowMargin => LeadingMargin(Metrics.RowLeadClearance);
+
+    /// <summary>A margin on Start's side of the row: left, below, or above when the row is at the top.</summary>
+    private Thickness LeadingMargin(double lead) =>
+        !IsVertical ? new Thickness(lead, 0, 0, 0)
+        : Metrics.RowAtTop ? new Thickness(0, lead, 0, 0)
+        : new Thickness(0, 0, 0, lead);
 
     /// <summary>
     /// <see cref="TierLevel"/>, as the tier-coloured bindings read it.

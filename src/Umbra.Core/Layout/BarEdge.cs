@@ -27,6 +27,13 @@ public enum Alignment
 
     /// <summary>Centred, as Windows 11 defaults to. A user setting.</summary>
     Center,
+
+    /// <summary>
+    /// The top of a side bar, Start first and the row running down from it, with the clock at the
+    /// bottom: how Windows 10 laid out a taskbar on the side. On a top or bottom bar, the same as
+    /// <see cref="Start"/>.
+    /// </summary>
+    Top,
 }
 
 /// <summary>Edge helpers.</summary>
