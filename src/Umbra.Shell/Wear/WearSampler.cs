@@ -117,7 +117,7 @@ internal sealed class WearSampler : IDisposable
     }
 
     /// <summary>
-    /// Where the dataset for one placement of the bar lives: a screen and an edge.
+    /// Where the dataset for one placement of the bar lives: a screen, an edge and a thickness.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -132,20 +132,29 @@ internal sealed class WearSampler : IDisposable
     /// would land in the bottom bar's record as though they were the same strip of the panel.
     /// </para>
     /// <para>
-    /// The bottom edge keeps the screen's plain name (<see cref="PathForScreen"/>), so existing
+    /// <b>The thickness is in the key for the first reason.</b> A thinner bar is a smaller grid, and
+    /// trying one for a minute would otherwise save over the record of the full-size bar.
+    /// </para>
+    /// <para>
+    /// The bottom edge at the default thickness keeps the screen's plain name (<see cref="PathForScreen"/>), so existing
     /// history at the default placement carries on in the file it is already in. A change of
     /// size at the same placement (resolution, scale) still starts that placement afresh, as
     /// before: <c>WearStore.LoadCompatible</c> refuses it, correctly.
     /// </para>
     /// </remarks>
-    public static string PathFor(string? deviceName, bool primary, BarEdge edge)
+    public static string PathFor(
+        string? deviceName, bool primary, BarEdge edge, int thickness = Settings.UmbraSettings.DefaultBarThickness)
     {
         string screen = PathForScreen(deviceName, primary);
-        if (edge == BarEdge.Bottom) return screen;
+
+        string placement = edge == BarEdge.Bottom ? string.Empty : $"-{edge.ToString().ToLowerInvariant()}";
+        if (thickness != Settings.UmbraSettings.DefaultBarThickness)
+            placement += string.Create(System.Globalization.CultureInfo.InvariantCulture, $"-{thickness}px");
+        if (placement.Length == 0) return screen;
 
         return Path.Combine(
             Path.GetDirectoryName(screen)!,
-            $"{Path.GetFileNameWithoutExtension(screen)}-{edge.ToString().ToLowerInvariant()}.dat");
+            $"{Path.GetFileNameWithoutExtension(screen)}{placement}.dat");
     }
 
     /// <summary>

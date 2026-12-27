@@ -696,6 +696,10 @@ internal partial class BarWindow : AppBarWindow
     /// </remarks>
     public void ApplyLiveSettings(Settings.UmbraSettings settings)
     {
+        // First, because the thickness it may change is the scale everything below is drawn at.
+        ApplyPlacement(settings.Edge, settings.Alignment, settings.BarThickness,
+                       PlacementScreen(OwnsItsScreen, Screen, () => ResolveScreen(settings.Monitor)));
+
         _dormantIconExtent = Math.Clamp(
             settings.DormantIconSize * Metrics.Scale, 1.0, ActiveIconExtent * Metrics.Scale);
 
@@ -707,9 +711,6 @@ internal partial class BarWindow : AppBarWindow
         ApplyIconSourceSetting(settings);
         ApplyRestingBrightness(settings);
         ApplyClockSetting(settings);
-
-        ApplyPlacement(settings.Edge, settings.Alignment,
-                       PlacementScreen(OwnsItsScreen, Screen, () => ResolveScreen(settings.Monitor)));
 
         _motion?.SetEnabled(settings.Motion);
         ApplyAwaySetting(settings);
@@ -780,11 +781,13 @@ internal partial class BarWindow : AppBarWindow
     /// disturbed.
     /// </para>
     /// </remarks>
-    private void ApplyPlacement(CoreBarEdge edge, Alignment alignment, AppBarScreen? screen)
+    private void ApplyPlacement(CoreBarEdge edge, Alignment alignment, int thickness, AppBarScreen? screen)
     {
         AppBarScreen target = screen ?? AppBarScreen.FromPrimaryScreen();
 
-        bool movingBar = edge != Metrics.Edge || !SameScreen(target, Screen);
+        // A new thickness is a new reserved rectangle, so it goes the way a new edge does.
+        double scale = BarMetrics.ScaleFor(thickness);
+        bool movingBar = edge != Metrics.Edge || scale != Metrics.Scale || !SameScreen(target, Screen);
         bool movingRow = alignment != Metrics.Alignment;
 
         if (!movingBar && !movingRow) return;
@@ -792,8 +795,8 @@ internal partial class BarWindow : AppBarWindow
         BarMetrics updated = new(
             edge,
             alignment,
-            Metrics.Scale,
-            Metrics.MeasuredWindows11RowInset,
+            scale,
+            Metrics.MeasuredWindows11RowInset / Metrics.Scale * scale,
             Metrics.Slot.IconExtent / Metrics.Scale);
 
         if (movingBar) Reregister(updated, target);
@@ -926,7 +929,12 @@ internal partial class BarWindow : AppBarWindow
 
         // Not in the list, because it is computed rather than read: the reserved width is
         // measured from the font, and on a vertical bar there is nothing to reserve.
-        if (IsLoaded) MeasureClock();
+        if (!IsLoaded) return;
+        MeasureClock();
+
+        // What the clock has room to say changes with the bar's thickness and direction.
+        ClockTime = string.Empty;
+        OnClockTick(null, EventArgs.Empty);
     }
 
     /// <inheritdoc cref="RaisePlacementProperties"/>
@@ -946,7 +954,9 @@ internal partial class BarWindow : AppBarWindow
         nameof(IconExtent), nameof(HoverChipExtent), nameof(StartGlyphScale),
         nameof(ClockDate), nameof(ClockAutomationName), nameof(ClockMargin), nameof(ClockTimeMargin),
         nameof(TooltipPlacement),
-        nameof(TrayChipMargin), nameof(SystemClusterChipMargin),
+        nameof(TrayChipMargin), nameof(SystemClusterChipMargin), nameof(TrayOverflowChipMargin),
+        nameof(TrayChevronWidth), nameof(TrayChevronHeight), nameof(SlotPitch),
+        nameof(LanguageFontSize), nameof(ClockTimeFontSize), nameof(ClockDateFontSize), nameof(ShowsDate),
         nameof(LanguageSlotHeight), nameof(LanguageHorizontalAlignment), nameof(LanguageMargin), nameof(LanguageChipMargin),
         nameof(ClockSlotHeight), nameof(ClockChipMargin),
         nameof(ShowDesktopHitExtent), nameof(ShowDesktopHitWidth), nameof(ShowDesktopHitHeight),
@@ -971,7 +981,7 @@ internal partial class BarWindow : AppBarWindow
         double scale = DpiScale <= 0 ? 1.0 : DpiScale;
         int width = Math.Max(1, (int)Math.Round(ActualWidth * scale));
         int height = Math.Max(1, (int)Math.Round(ActualHeight * scale));
-        string path = WearSampler.PathFor(Screen?.DeviceName, App.IsPrimary(Screen), Metrics.Edge);
+        string path = WearSampler.PathFor(Screen?.DeviceName, App.IsPrimary(Screen), Metrics.Edge, BarThickness);
 
         if (!WearSampler.NeedsNewSampler(
                 _wear?.FilePath, _wear?.Accumulator.Width ?? 0, _wear?.Accumulator.Height ?? 0,
@@ -1180,23 +1190,30 @@ internal partial class BarWindow : AppBarWindow
     /// keeps the 2 DIP it always had.
     /// </para>
     /// </remarks>
-    internal static Thickness SlotChipMargin(bool vertical, double band, double alongGap)
+    internal static Thickness SlotChipMargin(bool vertical, double band, double alongGap, double scale = 1.0)
     {
-        double across = (band - SideChipAcross) / 2.0;
+        double across = (band - SideChipAcross * scale) / 2.0;
         return vertical ? new Thickness(across, alongGap, across, alongGap) : new Thickness(alongGap, across, alongGap, across);
     }
 
     /// <inheritdoc cref="SlotChipMargin"/>
-    public Thickness TrayChipMargin => SlotChipMargin(IsVertical, Metrics.ContentBand, 2);
+    public Thickness TrayChipMargin => SlotChipMargin(IsVertical, Metrics.ContentBand, 2, Metrics.Scale);
+
+    /// <summary>As <see cref="TrayChipMargin"/>, for a cell of the flyout, which is the same way up on every edge.</summary>
+    public Thickness TrayOverflowChipMargin =>
+        SlotChipMargin(vertical: false, TrayOverflowCellHeight, 2, Metrics.Scale);
 
     /// <inheritdoc cref="SlotChipMargin"/>
-    public Thickness SystemClusterChipMargin => SlotChipMargin(IsVertical, Metrics.ContentBand, 1);
+    public Thickness SystemClusterChipMargin => SlotChipMargin(IsVertical, Metrics.ContentBand, 1, Metrics.Scale);
 
     /// <summary>
     /// The language indicator's height. On a side bar it is a key of its own rather than a glyph's
     /// slot: about as tall as its text is wide, as it is on a bottom bar.
     /// </summary>
-    public double LanguageSlotHeight => IsVertical ? SideLanguageHeight : Metrics.ContentBand;
+    public double LanguageSlotHeight => IsVertical ? SideLanguageHeight * Metrics.Scale : Metrics.ContentBand;
+
+    /// <summary>The language indicator's text, which stops shrinking where it would stop being readable.</summary>
+    public double LanguageFontSize => Math.Max(10.0, 12.0 * Metrics.Scale);
 
     /// <inheritdoc cref="LanguageSlotHeight"/>
     internal const double SideLanguageHeight = 32.0;
@@ -1209,7 +1226,7 @@ internal partial class BarWindow : AppBarWindow
     public Thickness LanguageMargin => IsVertical ? new Thickness(0, 6, 0, 0) : new Thickness(6, 0, 0, 0);
 
     /// <inheritdoc cref="SlotChipMargin"/>
-    public Thickness LanguageChipMargin => IsVertical ? default : new Thickness(0, 6, 0, 6);
+    public Thickness LanguageChipMargin => IsVertical ? default : new Thickness(0, 6 * Metrics.Scale, 0, 6 * Metrics.Scale);
 
     /// <summary>
     /// The clock's height. On a side bar it holds both lines, the time and the date, whichever are
@@ -1219,13 +1236,36 @@ internal partial class BarWindow : AppBarWindow
     /// It was a glyph's slot there, 26 DIP for about 32 DIP of text, so the pane behind it was a
     /// strip through the middle of the two lines.
     /// </remarks>
-    public double ClockSlotHeight => IsVertical ? SideClockHeight : Metrics.ContentBand;
+    public double ClockSlotHeight => IsVertical ? SideClockHeightFor(Metrics.Scale) : Metrics.ContentBand;
 
     /// <inheritdoc cref="ClockSlotHeight"/>
-    internal const double SideClockHeight = 44.0;
+    internal static double SideClockHeightFor(double scale) => Math.Ceiling(ClockLinesHeight(scale) + 12.0);
+
+    /// <summary>Height of the time and the date together, in Segoe UI's line spacing.</summary>
+    internal static double ClockLinesHeight(double scale) =>
+        1.33 * (ClockTimeFontSizeFor(scale) + ClockDateFontSizeFor(scale));
+
+    /// <summary>The time's size. It follows the bar down only as far as it can still be read at a glance.</summary>
+    public double ClockTimeFontSize => ClockTimeFontSizeFor(Metrics.Scale);
+
+    /// <inheritdoc cref="ClockTimeFontSize"/>
+    internal static double ClockTimeFontSizeFor(double scale) => Math.Max(12.0, 14.0 * scale);
+
+    /// <summary>The date's size. See <see cref="ClockTimeFontSize"/>.</summary>
+    public double ClockDateFontSize => ClockDateFontSizeFor(Metrics.Scale);
+
+    /// <inheritdoc cref="ClockDateFontSize"/>
+    internal static double ClockDateFontSizeFor(double scale) => Math.Max(9.0, 10.0 * scale);
+
+    /// <summary>
+    /// Whether the date fits under the time across a horizontal bar, with room for the clock's drift.
+    /// The small bar shows the time alone, as Windows' own small taskbar did; the date is in the tooltip.
+    /// </summary>
+    internal static bool DateFitsUnderTime(double scale) =>
+        BarMetrics.BaseHorizontalContentBand * scale - ClockLinesHeight(scale) >= 8.0;
 
     /// <summary>Room round the clock's pane. Wider than the text on a bottom bar, the bar's width on a side one.</summary>
-    public Thickness ClockChipMargin => IsVertical ? new Thickness(SideClockChipInset, 2, SideClockChipInset, 2) : new Thickness(-7, 6, -7, 6);
+    public Thickness ClockChipMargin => IsVertical ? new Thickness(SideClockChipInset, 2, SideClockChipInset, 2) : new Thickness(-7, 6 * Metrics.Scale, -7, 6 * Metrics.Scale);
 
     /// <summary>
     /// Holds the clock's pane, grown by its hover scale, just inside a side bar's edges.
@@ -1268,7 +1308,7 @@ internal partial class BarWindow : AppBarWindow
     /// Narrower than the square glyphs beside it, because a chevron is a wide shallow shape and
     /// matching its <i>width</i> to theirs would make it the largest thing in the group.
     /// </remarks>
-    public double TrayChevronWidth => TrayGlyphExtent * 0.7;
+    public double TrayChevronWidth => TrayIconExtent * 0.7;
 
     /// <inheritdoc cref="TrayChevronWidth"/>
     public double TrayChevronHeight => TrayChevronWidth * 4.0 / 9.0;
@@ -1462,10 +1502,11 @@ internal partial class BarWindow : AppBarWindow
     /// a bar that repaints once a minute the other ~92% of the time.
     /// </para>
     /// </remarks>
-    public bool ShowsSeconds => TierLevel >= 1.0;
+    /// <remarks>Not on a side bar too thin for them; see <see cref="MeasureSideClock"/>.</remarks>
+    public bool ShowsSeconds => TierLevel >= 1.0 && (!IsVertical || _sideSecondsFit);
 
     /// <summary>The date line appears from Tier 1 upward (§7.1, §7.3).</summary>
-    public bool ShowsDate => TierLevel >= 1.0;
+    public bool ShowsDate => TierLevel >= 1.0 && (IsVertical || DateFitsUnderTime(Metrics.Scale));
 
     /// <summary>
     /// Lifts the time onto the bar's centre line while it is alone, below Tier 1.
@@ -1563,9 +1604,9 @@ internal partial class BarWindow : AppBarWindow
     /// hit area. On a side bar the area is wide and shallow, so the pane turns with it.
     /// </summary>
     public Thickness ShowDesktopChipMargin => IsVertical
-        ? new Thickness((ShowDesktopHitWidth - 36) / 2, (ShowDesktopHitHeight - 12) / 2,
-                        (ShowDesktopHitWidth - 36) / 2, (ShowDesktopHitHeight - 12) / 2)
-        : new Thickness(12, 6, 12, 6);
+        ? new Thickness((ShowDesktopHitWidth - 36 * Metrics.Scale) / 2, (ShowDesktopHitHeight - 12) / 2,
+                        (ShowDesktopHitWidth - 36 * Metrics.Scale) / 2, (ShowDesktopHitHeight - 12) / 2)
+        : new Thickness(12, 6 * Metrics.Scale, 12, 6 * Metrics.Scale);
 
     /// <summary>The hairline runs across the bar's short axis, as Windows' sliver does.</summary>
     public double ShowDesktopLineWidth => IsVertical ? 16 : 1;
@@ -2137,7 +2178,7 @@ internal partial class BarWindow : AppBarWindow
     /// <param name="scale">The bar's scale.</param>
     internal static double HoverChipReach(bool holographic, double scale)
     {
-        double half = ActiveIconExtent * scale / 2.0 + HoverChipMargin;
+        double half = (ActiveIconExtent / 2.0 + HoverChipMargin) * scale;
 
         return SlotMetrics.BasePitch * scale / 2.0 - half * (holographic ? HoverPaneGrowth : 1.0);
     }
@@ -2162,7 +2203,7 @@ internal partial class BarWindow : AppBarWindow
     /// fixed cell. A fixed chip would reveal the drift — the icon would sit visibly off-centre
     /// inside it at the extremes — which is precisely what P6 asks the motion layer not to do.
     /// </remarks>
-    public double HoverChipExtent => IconExtent + 2 * HoverChipMargin;
+    public double HoverChipExtent => IconExtent + 2 * HoverChipMargin * Metrics.Scale;
 
     /// <summary>
     /// Scale applied to the Start glyph and its chip, so Start shrinks while dormant with the icons.
@@ -2183,7 +2224,7 @@ internal partial class BarWindow : AppBarWindow
     /// at the screen edge a Start glyph wider than the icon would clip at the corner.
     /// </para>
     /// </remarks>
-    public double StartGlyphScale => StartGlyphScaleFor(IconExtent, Metrics.Scale);
+    public double StartGlyphScale => StartGlyphScaleFor(IconExtent, Metrics.Scale) * Metrics.Scale;
 
     /// <summary>
     /// <see cref="StartGlyphScale"/> for a given drawn icon extent, static so it can be asserted
@@ -2232,6 +2273,9 @@ internal partial class BarWindow : AppBarWindow
 
     /// <summary>Content band across the bar's short axis. 56 DIP vertical, 48 horizontal.</summary>
     public double ContentBand => Metrics.ContentBand;
+
+    /// <summary>The thickness the user chose, as a horizontal bar has it at 100% scaling.</summary>
+    private int BarThickness => (int)Math.Round(Metrics.Scale * BarMetrics.BaseHorizontalReserved);
 
     /// <summary>True when the bar runs down a screen side rather than across the top or bottom.</summary>
     public bool IsVertical => Metrics.Edge.IsVertical();
@@ -2832,6 +2876,7 @@ internal partial class BarWindow : AppBarWindow
         if (IsVertical)
         {
             ClockMinWidth = double.NaN;
+            MeasureSideClock();
         }
         else
         {
@@ -2853,6 +2898,35 @@ internal partial class BarWindow : AppBarWindow
         }
 
         if (!ClockMinWidth.Equals(previous)) OnPropertyChanged(nameof(ClockMinWidth));
+    }
+
+    private bool _sideSecondsFit = true;
+    private bool _sideYearFits = true;
+
+    /// <summary>
+    /// Works out what a side bar of this thickness has room for across it: the seconds, and the
+    /// year in the date.
+    /// </summary>
+    /// <remarks>
+    /// Measured with the clock's own font and the user's own date format, since both decide it.
+    /// At Windows' thickness both fit in every locale checked; a thinner bar loses the year first.
+    /// </remarks>
+    private void MeasureSideClock()
+    {
+        double pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        double room = Metrics.ContentBand - 2 * SideClockChipInset;
+
+        bool seconds = ClockTextWidth("00:00:00", ClockTimeFontSize, pixelsPerDip) <= room;
+        bool year = ClockTextWidth(new DateTime(2020, 12, 20).ToString("d", CultureInfo.CurrentCulture),
+                                   ClockDateFontSize, pixelsPerDip) <= room;
+        if (seconds == _sideSecondsFit && year == _sideYearFits) return;
+
+        _sideSecondsFit = seconds;
+        _sideYearFits = year;
+
+        // The clock redraws only when its text changes, which without seconds is once a minute.
+        ClockTime = string.Empty;
+        OnClockTick(null, EventArgs.Empty);
     }
 
     private Settings.ClockFormat _clockFormat = Settings.ClockFormat.Windows;
@@ -2884,7 +2958,7 @@ internal partial class BarWindow : AppBarWindow
         ClockSpoken = ClockText.Spoken(now, twelveHour, CultureInfo.CurrentCulture);
         ClockTime = time;
         ClockDate = IsVertical
-            ? now.ToString("d", CultureInfo.CurrentCulture)
+            ? now.ToString(_sideYearFits ? "d" : ClockText.DayAndMonth(CultureInfo.CurrentCulture), CultureInfo.CurrentCulture)
             : now.ToString("ddd d MMM", CultureInfo.CurrentCulture);
 
         OnPropertyChanged(nameof(ClockTime));

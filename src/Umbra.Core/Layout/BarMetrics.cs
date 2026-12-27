@@ -143,6 +143,18 @@ public readonly record struct BarMetrics
     /// </summary>
     public bool RowRunsFromEnd => Edge.IsVertical() && !RowAtTop;
 
+    /// <summary>
+    /// The scale that makes a horizontal bar <paramref name="thickness"/> thick. A side bar comes out
+    /// in the same proportion.
+    /// </summary>
+    /// <remarks>
+    /// <b>The whole bar scales, not only its depth.</b> Every figure here is a proportion of the
+    /// scale, drift included, so P5 holds at any thickness for the reason it holds at any DPI. A
+    /// thinner strip around icons and gaps of the old size would keep the empty space people asked
+    /// to be rid of.
+    /// </remarks>
+    public static double ScaleFor(double thickness) => thickness / BaseHorizontalReserved;
+
     /// <summary>The slot and its derived drift amplitudes.</summary>
     public SlotMetrics Slot { get; }
 

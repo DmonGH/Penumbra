@@ -63,6 +63,7 @@ internal partial class SettingsWindow : Window
 
         PopulateEdges();
         PopulateAlignments();
+        PopulateThickness();
         PopulateAway();
         PopulateClockFormats();
         PopulateMonitors();
@@ -92,6 +93,7 @@ internal partial class SettingsWindow : Window
         // as the user changing anything.
         EdgeBox.SelectionChanged += (_, _) => Commit();
         AlignmentBox.SelectionChanged += (_, _) => Commit();
+        ThicknessBox.SelectionChanged += (_, _) => Commit();
         AwayBox.SelectionChanged += (_, _) => OnAwayChosen();
         AwaySeconds.TextChanged += (_, _) => Commit();
         ClockFormatBox.SelectionChanged += (_, _) => Commit();
@@ -479,6 +481,23 @@ internal partial class SettingsWindow : Window
     }
 
     /// <summary>
+    /// The sizes on offer, plus whatever a hand-edited file holds, so opening the window never
+    /// changes it.
+    /// </summary>
+    private void PopulateThickness()
+    {
+        ThicknessBox.Items.Add(new Choice("Small (32 px)", 32));
+        ThicknessBox.Items.Add(new Choice("Medium (40 px)", 40));
+        ThicknessBox.Items.Add(new Choice("Same as Windows 11 (48 px)", UmbraSettings.DefaultBarThickness));
+        ThicknessBox.Items.Add(new Choice("Large (56 px)", 56));
+
+        if (IndexOf(ThicknessBox, _working.BarThickness) < 0)
+            ThicknessBox.Items.Add(new Choice($"{_working.BarThickness} px", _working.BarThickness));
+
+        ThicknessBox.SelectedIndex = IndexOf(ThicknessBox, _working.BarThickness);
+    }
+
+    /// <summary>
     /// Lists the attached monitors by device name.
     /// </summary>
     /// <remarks>
@@ -576,6 +595,7 @@ internal partial class SettingsWindow : Window
 
         if (EdgeBox.SelectedItem is Choice { Value: BarEdge edge }) _working.Edge = edge;
         if (AlignmentBox.SelectedItem is Choice { Value: Alignment alignment }) _working.Alignment = alignment;
+        if (ThicknessBox.SelectedItem is Choice { Value: int thickness }) _working.BarThickness = thickness;
         if (MonitorBox.SelectedItem is Choice { Value: string monitor }) _working.Monitor = monitor;
 
         _working.DormantIconSize = Math.Round(IconSize.Value);

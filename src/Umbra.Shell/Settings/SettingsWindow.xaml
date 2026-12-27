@@ -377,6 +377,15 @@
                             <ComboBox Grid.Column="1" x:Name="AlignmentBox" AutomationProperties.Name="Icon row" />
                         </Grid>
 
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Bar thickness" />
+                            <ComboBox Grid.Column="1" x:Name="ThicknessBox" AutomationProperties.Name="Bar thickness" />
+                        </Grid>
+
                         <Grid Style="{StaticResource Row}" Margin="0,0,0,2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="140" />
@@ -386,7 +395,7 @@
                             <ComboBox Grid.Column="1" x:Name="MonitorBox" AutomationProperties.Name="Monitor" />
                         </Grid>
                         <TextBlock Style="{StaticResource Hint}" Margin="140,2,0,14"
-                                   Text="All three apply at once. Moving the bar makes maximised windows resize to fit, which is expected." />
+                                   Text="These apply at once. Moving or resizing the bar makes maximised windows resize to fit, which is expected." />
 
                         <CheckBox x:Name="EveryMonitorBox" Content="A bar on every monitor" Margin="0,0,0,2"
                                   ToolTip="A non-OLED second screen pays for the dim resting state and the monochrome icons and gets nothing back. The notification area stays on the primary monitor either way." />
