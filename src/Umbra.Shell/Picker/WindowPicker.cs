@@ -102,6 +102,8 @@ internal sealed partial class WindowPicker : Window
     /// </remarks>
     private readonly WpfRect _anchorScreenDip;
     private readonly double _dpiScale;
+    private readonly WpfRect _workDip;
+    private readonly BarEdge _edge;
     private readonly DispatcherTimer _watch;
 
     private DateTime _awaySince = DateTime.MaxValue;
@@ -112,17 +114,30 @@ internal sealed partial class WindowPicker : Window
     private readonly ApproachTracker _approach = new();
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
 
+    /// <param name="slot">The application whose windows are shown.</param>
+    /// <param name="anchorScreenDip">Its icon: physical pixels over <paramref name="dpiScale"/>.</param>
+    /// <param name="barScreenDip">The bar, in the same units.</param>
+    /// <param name="workDip">The work area of the bar's own monitor, in the same units.</param>
+    /// <param name="edge">The edge the bar is on.</param>
+    /// <param name="dpiScale">The scale of the bar's monitor, which the picker opens on.</param>
     public WindowPicker(TaskbarSlot slot, WpfRect anchorScreenDip, WpfRect barScreenDip,
-                        BarEdge edge, double dpiScale)
+                        WpfRect workDip, BarEdge edge, double dpiScale)
     {
         _slot = slot;
         _barScreenDip = barScreenDip;
         _anchorScreenDip = anchorScreenDip;
         _dpiScale = dpiScale <= 0 ? 1.0 : dpiScale;
+        _workDip = workDip;
+        _edge = edge;
 
         InitializeComponent();
         Build();
-        Position(anchorScreenDip, edge);
+
+        // An estimate, so the window is created near where it belongs. PlaceOnScreen decides.
+        Point at = Corner();
+        Left = at.X;
+        Top = at.Y;
+        SourceInitialized += (_, _) => PlaceOnScreen();
 
         _watch = new DispatcherTimer(DispatcherPriority.Background)
         {
@@ -157,7 +172,7 @@ internal sealed partial class WindowPicker : Window
 
         Point cursor = new(native.X / _dpiScale, native.Y / _dpiScale);
 
-        return Inflate(new WpfRect(Left, Top, Width, Height), 12).Contains(cursor);
+        return Inflate(Bounds, 12).Contains(cursor);
     }
 
     /// <summary>
@@ -176,7 +191,7 @@ internal sealed partial class WindowPicker : Window
         Point cursor = new(native.X / _dpiScale, native.Y / _dpiScale);
         TimeSpan now = _clock.Elapsed;
 
-        bool approaching = _approach.IsApproaching(new WpfRect(Left, Top, Width, Height), cursor, now);
+        bool approaching = _approach.IsApproaching(Bounds, cursor, now);
         _approach.Add(cursor, now);
 
         return approaching;
@@ -307,34 +322,60 @@ internal sealed partial class WindowPicker : Window
         });
     }
 
-    /// <summary>Puts the picker beside the bar, centred on the slot and kept on screen.</summary>
-    private void Position(WpfRect anchor, BarEdge edge)
+    /// <summary>Where the picker belongs, in the bar's units.</summary>
+    private Point Corner() =>
+        PickerPlacement.Beside(_edge, _anchorScreenDip, _barScreenDip, new Size(Width, Height), _workDip);
+
+    /// <summary>
+    /// Puts the window where it belongs, in physical pixels.
+    /// </summary>
+    /// <remarks>
+    /// <b>Not through <c>Left</c> and <c>Top</c>.</b> WPF converts those by the scale the window
+    /// has at the time, and until it has been moved that can be the primary monitor's. On a second
+    /// monitor at another scale the same numbers then name a different place. Physical pixels name
+    /// one place.
+    /// </remarks>
+    private void PlaceOnScreen()
     {
-        double left, top;
+        IntPtr handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero) return;
 
-        if (edge.IsVertical())
-        {
-            left = edge == BarEdge.Left ? _barScreenDip.Right + 8 : _barScreenDip.Left - Width - 8;
-            top = anchor.Top + anchor.Height / 2 - Height / 2;
-        }
-        else
-        {
-            left = anchor.Left + anchor.Width / 2 - Width / 2;
-            top = edge == BarEdge.Top ? _barScreenDip.Bottom + 8 : _barScreenDip.Top - Height - 8;
-        }
+        Point at = Corner();
+        SetWindowPos(handle, IntPtr.Zero,
+                     (int)Math.Round(at.X * _dpiScale), (int)Math.Round(at.Y * _dpiScale), 0, 0,
+                     SwpNoSize | SwpNoZOrder | SwpNoActivate);
+    }
 
-        // Clamp to the work area, which already excludes the bar's own reserved strip.
-        WpfRect work = SystemParameters.WorkArea;
-        Left = Math.Clamp(left, work.Left + 4, Math.Max(work.Left + 4, work.Right - Width - 4));
-        Top = Math.Clamp(top, work.Top + 4, Math.Max(work.Top + 4, work.Bottom - Height - 4));
+    /// <summary>
+    /// The window as it is on screen, in the units the cursor is compared in: physical pixels over
+    /// the bar's scale. <c>Left</c> and <c>Top</c> are not those units on a second monitor at
+    /// another scale; see <see cref="PlaceOnScreen"/>.
+    /// </summary>
+    private WpfRect Bounds
+    {
+        get
+        {
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero || !GetWindowRect(handle, out NativeRect r))
+                return new WpfRect(Corner(), new Size(Width, Height));
+
+            return new WpfRect(
+                r.Left / _dpiScale, r.Top / _dpiScale,
+                Math.Max(0, r.Right - r.Left) / _dpiScale, Math.Max(0, r.Bottom - r.Top) / _dpiScale);
+        }
     }
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
         _handle = new WindowInteropHelper(this).Handle;
 
+        // Again now it is shown: a window that crossed to a monitor at another scale on the way
+        // has been resized by the change of scale, which moves it.
+        PlaceOnScreen();
+
         BringUpLog.Write(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"picker window: {Left:F1},{Top:F1} {Width:F0}x{Height:F0} DIP | " +
+            $"picker window: {Bounds.Left:F1},{Bounds.Top:F1} {Bounds.Width:F0}x{Bounds.Height:F0} DIP | " +
+            $"work area {_workDip} | " +
             $"{_columns.Count} columns | dpi {_dpiScale:F2}"));
 
         // Never take focus, and never appear in Alt+Tab. Same reasoning as the bar's own styles.
@@ -511,7 +552,7 @@ internal sealed partial class WindowPicker : Window
         }
 
         var cursor = new Point(native.X / _dpiScale, native.Y / _dpiScale);
-        var self = new WpfRect(Left, Top, Width, Height);
+        WpfRect self = Bounds;
 
         // A margin around each, so a pointer skimming an edge on the way in does not dismiss the
         // picker and the short trip from the icon up to it is not a dismissal either. The icon's
@@ -706,6 +747,26 @@ internal sealed partial class WindowPicker : Window
 
     [DllImport("user32.dll")]
     private static extern bool IsWindow(IntPtr window);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(
+        IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     private static extern int GetWindowLong(IntPtr window, int index);
