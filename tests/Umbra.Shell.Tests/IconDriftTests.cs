@@ -60,12 +60,15 @@ public class IconDriftTests
     public void The_Grown_Icon_And_Its_Chip_Stay_In_The_Slot(BarEdge edge, double dormant, double scale)
     {
         BarMetrics bar = Bar(edge, dormant, scale);
-        double half = BarWindow.ActiveIconExtent * scale / 2.0 + BarWindow.HoverChipMargin;
+        double icon = BarWindow.ActiveIconExtent * scale / 2.0;
+        double chip = icon + BarWindow.HoverChipMargin;
+        double reach = BarWindow.HoverChipReach(holographic: false, scale);
 
         foreach (MotionOffset offset in Day(bar))
         {
-            Assert.True(half + Math.Abs(offset.Along) <= bar.Slot.Pitch / 2.0);
-            Assert.True(half + Math.Abs(offset.Across) <= bar.ContentBand / 2.0);
+            Assert.True(icon + Math.Abs(offset.Along) <= bar.Slot.Pitch / 2.0);
+            Assert.True(chip + Math.Min(reach, Math.Abs(offset.Along)) <= bar.Slot.Pitch / 2.0 + 1e-9);
+            Assert.True(chip + Math.Min(reach, Math.Abs(offset.Across)) <= bar.ContentBand / 2.0);
         }
     }
 

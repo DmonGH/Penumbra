@@ -660,8 +660,9 @@
                         </Grid.ContextMenu>
 
                         <!--
-                            Hover affordance. Drawn behind the icon and drifting with it, so the
-                            two stay concentric and the chip never advertises the drift (P6).
+                            Hover affordance. Drawn behind the icon and drifting with it as far as
+                            its slot allows (BarWindow.HoverChipReach): the chip is wider than the
+                            icon, so it has to stop first.
 
                             It costs light only while the pointer is on the bar, which is Tier 2 at
                             ~0.1% duty (§3.2), and #1F1F1A is L = 1.2% — about a thousandth of the
@@ -678,8 +679,8 @@
                                    Height="{Binding HoverChipExtent, RelativeSource={RelativeSource AncestorType=Window}}">
                             <Rectangle.RenderTransform>
                                 <TranslateTransform
-                                    X="{Binding ContentOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    Y="{Binding ContentOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                    X="{Binding HoverChipOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Y="{Binding HoverChipOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
                             </Rectangle.RenderTransform>
                         </Rectangle>
 
@@ -698,8 +699,8 @@
                                  Height="{Binding HoverChipExtent, RelativeSource={RelativeSource AncestorType=Window}}">
                             <Control.RenderTransform>
                                 <TranslateTransform
-                                    X="{Binding ContentOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    Y="{Binding ContentOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                    X="{Binding HoverChipOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Y="{Binding HoverChipOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
                             </Control.RenderTransform>
                         </Control>
 
