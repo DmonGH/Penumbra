@@ -417,8 +417,8 @@ internal partial class BarWindow : AppBarWindow
     /// </para>
     /// <para>
     /// Clamped, not zeroed. The long axis is untouched and is the half that does the work anyway:
-    /// the pill is 16 px long and 3 px thick, so travel along the bar spreads its wear over five
-    /// times the distance travel across it ever could.
+    /// the pill is far longer than its 3 px thickness, so travel along the bar spreads its wear over
+    /// many times the distance travel across it ever could.
     /// </para>
     /// </remarks>
     public static double ClampPillOffset(double offset, double clearance) =>
@@ -2486,10 +2486,10 @@ internal partial class BarWindow : AppBarWindow
     }
 
     /// <summary>Running-indicator pill geometry — it rotates with the bar (§7.3).</summary>
-    public double PillWidth => IsVertical ? 3 : 16;
+    public double PillWidth => IsVertical ? 3 : 20;
 
     /// <inheritdoc cref="PillWidth"/>
-    public double PillHeight => IsVertical ? 16 : 3;
+    public double PillHeight => IsVertical ? 20 : 3;
 
     /// <summary>The pill sits on the screen-edge side of the icon.</summary>
     public HorizontalAlignment PillHorizontalAlignment => Metrics.Edge switch

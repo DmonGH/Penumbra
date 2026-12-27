@@ -156,7 +156,7 @@ Tier 2 now also triggers on keyboard focus (`Win+T`, arrow navigation), since no
 | Background | `#000000` | `#000000` | `#000000` | `#000000` |
 | Pinned icon (idle) | `#333333` | `#404040` | full chroma, L ≤ 0.45 | — |
 | Running app icon | `#404040` | `#4D4D4D` | full chroma, L ≤ 0.45 | — |
-| Running indicator (pill) | hidden | `#404040` | `#666666` | — |
+| Running indicator (pill) | hidden | `#404040` | `#666666`; bar accent, L ≤ 0.45, for the window in front | — |
 | Clock and drawn glyphs | `#333333` | `#404040` | `#B3B3B3` | — |
 | Start glyph | `#333333` | `#404040` | `#B3B3B3` | — |
 | Tray icons | `#333333` | `#404040` | full chroma, L ≤ 0.45 | — |

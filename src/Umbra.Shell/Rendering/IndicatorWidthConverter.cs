@@ -24,7 +24,7 @@ namespace Umbra.Shell.Rendering;
 internal sealed class IndicatorWidthConverter : IMultiValueConverter
 {
     /// <summary>Pill extent for the foreground window, in device-independent pixels.</summary>
-    public double Active { get; set; } = 16.0;
+    public double Active { get; set; } = 20.0;
 
     /// <summary>Pill extent for a running window that is not in front.</summary>
     public double Inactive { get; set; } = 6.0;

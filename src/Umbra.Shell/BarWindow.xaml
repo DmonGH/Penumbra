@@ -54,7 +54,7 @@
         <render:TierIconConverter x:Key="TierIcon" Element="RunningIcon" />
         <render:TierIconConverter x:Key="TrayTierIcon" Element="TrayIcon" />
         <shell:TrayIconNameConverter x:Key="TrayIconName" />
-        <render:TierBrushConverter x:Key="IndicatorBrush" Element="RunningIndicator" />
+        <render:IndicatorBrushConverter x:Key="IndicatorBrush" />
         <render:AttentionBrushConverter x:Key="AttentionBrush" />
         <render:TierBrushConverter x:Key="ClockBrush" Element="Clock" />
         <render:TierBrushConverter x:Key="StartGlyphBrush" Element="StartGlyph" />
@@ -752,8 +752,16 @@
                         <Rectangle RadiusX="1.5" RadiusY="1.5"
                                    HorizontalAlignment="{Binding PillHorizontalAlignment, RelativeSource={RelativeSource AncestorType=Window}}"
                                    VerticalAlignment="{Binding PillVerticalAlignment, RelativeSource={RelativeSource AncestorType=Window}}"
-                                   Margin="{Binding PillMargin, RelativeSource={RelativeSource AncestorType=Window}}"
-                                   Fill="{Binding DrawnTierLevel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource IndicatorBrush}}">
+                                   Margin="{Binding PillMargin, RelativeSource={RelativeSource AncestorType=Window}}">
+
+                            <!-- Grey, and the bar accent for the application in front. -->
+                            <Rectangle.Fill>
+                                <MultiBinding Converter="{StaticResource IndicatorBrush}">
+                                    <Binding Path="DrawnTierLevel" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                    <Binding Path="IsActive" />
+                                    <Binding Path="AccentColor" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                </MultiBinding>
+                            </Rectangle.Fill>
 
                             <!--
                                 Its own TranslateTransform, fed the same values, rather than the
