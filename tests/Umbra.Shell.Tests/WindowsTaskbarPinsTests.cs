@@ -286,6 +286,125 @@ public sealed class WindowsTaskbarPinsTests : IDisposable
         Assert.Equal((link, string.Empty), slot.LaunchTarget);
     }
 
+    // ------------------------------------------------------------------ Discord, Slack: Squirrel
+
+    /// <summary>Lays out <c>root\Update.exe</c>, <c>root\Chat.exe</c> and a Chat.exe per version.</summary>
+    private string Squirrel(params string[] versions)
+    {
+        string root = Path.Combine(_dir, "Chat");
+        Directory.CreateDirectory(root);
+        File.WriteAllBytes(Path.Combine(root, "Update.exe"), []);
+        File.WriteAllBytes(Path.Combine(root, "Chat.exe"), []);
+        foreach (string version in versions)
+        {
+            Directory.CreateDirectory(Path.Combine(root, "app-" + version));
+            File.WriteAllBytes(Path.Combine(root, "app-" + version, "Chat.exe"), []);
+        }
+
+        return root;
+    }
+
+    private static PinnedApp? DecideOnDisk(WindowsPin pin) =>
+        WindowsTaskbarPins.Decide(pin, Explorer, _ => Copy, File.Exists, out _);
+
+    /// <summary>
+    /// Discord's shape. Its window is known to the bar as app-1.0.9258\Discord.exe, not by the ID
+    /// its shortcut carries, so a pin of the shortcut drew Discord twice. 1.0.10 is newer than 1.0.9,
+    /// which a comparison of the folder names as text gets wrong.
+    /// </summary>
+    [Theory]
+    [InlineData("--processStart Chat.exe")]
+    [InlineData("--processStart=\"Chat.exe\"")]
+    public void An_Updater_Shortcut_Is_Pinned_As_The_Newest_Executable_It_Starts(string arguments)
+    {
+        string root = Squirrel("1.0.9", "1.0.10");
+        string runs = Path.Combine(root, "app-1.0.10", "Chat.exe");
+
+        PinnedApp? pin = DecideOnDisk(Shortcut(Path.Combine(root, "Update.exe"), arguments, "com.squirrel.Chat.Chat", "Chat"));
+
+        Assert.Equal(new PinnedApp(runs, runs, "Chat"), pin);
+    }
+
+    /// <summary>Slack's and GitHub Desktop's shape: a stand-in beside the updater.</summary>
+    [Fact]
+    public void A_Stand_In_Beside_The_Updater_Is_Pinned_As_What_It_Starts()
+    {
+        string root = Squirrel("4.1.0");
+        string runs = Path.Combine(root, "app-4.1.0", "Chat.exe");
+
+        Assert.Equal(runs, DecideOnDisk(Shortcut(Path.Combine(root, "Chat.exe")))?.Path);
+    }
+
+    [Fact]
+    public void An_Updater_Shortcut_That_Passes_More_Or_Finds_Nothing_Keeps_The_Shortcut()
+    {
+        string root = Squirrel("1.0.0");
+        string update = Path.Combine(root, "Update.exe");
+
+        Assert.Equal(Copy, DecideOnDisk(Shortcut(update, "--processStart Chat.exe --process-start-args x", "Id"))?.Path);
+        Assert.Equal(Copy, DecideOnDisk(Shortcut(update, "--processStart Other.exe", "Id"))?.Path);
+    }
+
+    [Fact]
+    public void A_Pin_Of_Another_Version_Of_The_Same_Application_Is_Not_Added_Again()
+    {
+        string root = Squirrel("1.0.9", "1.0.10");
+        string old = Path.Combine(root, "app-1.0.9", "Chat.exe");
+        string now = Path.Combine(root, "app-1.0.10", "Chat.exe");
+        PinSettings pins = PinFile(new PinnedApp(old, old, "Chat"));
+
+        Assert.Equal(0, pins.AddImported([new PinnedApp(now, now, "Chat")]));
+    }
+
+    [Fact]
+    public void A_Pin_Of_A_Version_Left_Behind_Launches_The_Newest()
+    {
+        string root = Squirrel("1.0.9", "1.0.10");
+        string old = Path.Combine(root, "app-1.0.9", "Chat.exe");
+        string now = Path.Combine(root, "app-1.0.10", "Chat.exe");
+
+        Assert.Equal((now, string.Empty), new TaskbarSlot(old, new PinnedApp(old, old, "Chat")).LaunchTarget);
+        Assert.Equal((now, string.Empty), new TaskbarSlot(now, new PinnedApp(now, now, "Chat")).LaunchTarget);
+        Assert.True(SquirrelApp.IsNewer(old, now));
+        Assert.False(SquirrelApp.IsNewer(now, old));
+    }
+
+    // ------------------------------------------------------------------ a shortcut running under its path
+
+    [Fact]
+    public void A_Shortcut_Pin_Takes_Its_Targets_Identity_Only_When_That_Is_What_Runs()
+    {
+        const string tool = @"C:\Apps\Tool.exe";
+
+        Assert.Equal(tool, AppIdentity.ShortcutRunningAs("Tool.Id", tool, [tool, "Chrome"], []));
+
+        Assert.Null(AppIdentity.ShortcutRunningAs("Tool.Id", tool, ["Chrome"], []));
+        Assert.Null(AppIdentity.ShortcutRunningAs("Tool.Id", tool, [tool, "Tool.Id"], []));
+        Assert.Null(AppIdentity.ShortcutRunningAs("Tool.Id", tool, [tool], [tool]));
+        Assert.Null(AppIdentity.ShortcutRunningAs("Tool.Id", string.Empty, [tool], []));
+    }
+
+    private string RealShortcut(string name, string arguments)
+    {
+        string link = Path.Combine(_dir, name + ".lnk");
+        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+        dynamic made = shell.CreateShortcut(link);
+        made.TargetPath = Notepad;
+        made.Arguments = arguments;
+        made.Save();
+        return link;
+    }
+
+    /// <summary>After the re-key above the pin's key is the path, and the menu's import still says the ID.</summary>
+    [Fact]
+    public void A_Re_Keyed_Shortcut_Pin_Is_Not_Imported_Again_But_Another_Shortcut_Is()
+    {
+        PinSettings pins = PinFile(new PinnedApp(Notepad, RealShortcut("have", "--a"), "Tool"));
+
+        Assert.Equal(0, pins.AddImported([new PinnedApp("Tool.Id", RealShortcut("again", "--a"), "Tool")]));
+        Assert.Equal(1, pins.AddImported([new PinnedApp("Tool.Other", RealShortcut("other", "--b"), "Other")]));
+    }
+
     // ------------------------------------------------------------------ the copies
 
     [Fact]

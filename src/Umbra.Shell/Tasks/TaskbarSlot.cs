@@ -495,7 +495,8 @@ internal sealed class TaskbarSlot : INotifyPropertyChanged
             // Terminal): it has no shortcut of its own, and the caller activates its process's ID.
             if (Pin is null && PackagedProcessId is not null) return null;
 
-            if (PathIsUsable(Pin?.Path)) return (Pin!.Path, string.Empty);
+            // The newest version where Squirrel left an older one on disk beside it.
+            if (PathIsUsable(Pin?.Path)) return (SquirrelApp.NewerThan(Pin!.Path) ?? Pin.Path, string.Empty);
 
             // A packaged application that updated while closed: the same executable in the
             // installed version. Packaged applications have no Start Menu shortcut to fall back

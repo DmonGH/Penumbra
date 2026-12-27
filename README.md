@@ -146,6 +146,9 @@ behind it.
 
 And the rest of what a taskbar owes you:
 
+- **Your taskbar comes with you.** The first launch takes over your Windows taskbar's pins, in their
+  order, and its left or centred alignment. Later, right-click the bar and choose **Import pins from
+  the Windows taskbar**.
 - **One row, one order.** Pinned and running icons share it, and any icon drags anywhere. Pin to
   make a position stick.
 - **Real jump lists.** Right-click an icon for the application's own published tasks — "New private

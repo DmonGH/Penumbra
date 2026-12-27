@@ -136,6 +136,10 @@ internal static class WindowsTaskbarPins
             return null;
         }
 
+        // Discord, Slack and the like: the shortcut starts an updater or a stand-in, and the window
+        // belongs to another executable under an identity the shortcut does not have.
+        if (SquirrelApp.ExecutableOf(pin.Target, pin.Arguments) is { } runs) return new PinnedApp(runs, runs, name);
+
         // An ordinary pin: the executable and nothing else, exactly what pinning a window makes.
         if (hasTarget && !hasArguments) return new PinnedApp(pin.Target, pin.Target, name);
 

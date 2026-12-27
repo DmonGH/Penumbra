@@ -225,7 +225,7 @@ internal sealed class PinSettings
         foreach (PinnedApp pin in pins)
         {
             if (IsPinned(pin.Key)) continue;
-            if (!pin.IsShortcut && _pins.Any(p => AppIdentity.Same(p.Path, pin.Path))) continue;
+            if (_pins.Any(p => IsSamePin(p, pin))) continue;
 
             _pins.Add(pin);
             added++;
@@ -233,6 +233,21 @@ internal sealed class PinSettings
 
         if (added > 0) Save();
         return added;
+    }
+
+    /// <summary>
+    /// Whether two pins with different keys start the same thing: the same file, another version of
+    /// the same Squirrel application, or two copies of one shortcut. The last is a shortcut pin
+    /// re-keyed since it was imported (see <c>TaskbarModel.AdoptShortcutTargets</c>).
+    /// </summary>
+    private static bool IsSamePin(PinnedApp have, PinnedApp imported)
+    {
+        if (have.IsShortcut != imported.IsShortcut) return false;
+        if (!imported.IsShortcut)
+            return AppIdentity.Same(have.Path, imported.Path) || SquirrelApp.IsSameApplication(have.Path, imported.Path);
+
+        return ShortcutResolver.ReadFile(have.Path) is { } a && ShortcutResolver.ReadFile(imported.Path) is { } b
+            && AppIdentity.Same(a.Target, b.Target) && string.Equals(a.Arguments, b.Arguments, StringComparison.Ordinal);
     }
 
     private static string DisplayNameFor(string path)
