@@ -946,6 +946,9 @@ internal partial class BarWindow : AppBarWindow
         nameof(IconExtent), nameof(HoverChipExtent), nameof(StartGlyphScale),
         nameof(ClockDate), nameof(ClockAutomationName), nameof(ClockMargin), nameof(ClockTimeMargin),
         nameof(TooltipPlacement),
+        nameof(TrayChipMargin), nameof(SystemClusterChipMargin),
+        nameof(LanguageSlotHeight), nameof(LanguageHorizontalAlignment), nameof(LanguageMargin), nameof(LanguageChipMargin),
+        nameof(ClockSlotHeight), nameof(ClockChipMargin),
         nameof(ShowDesktopHitExtent), nameof(ShowDesktopHitWidth), nameof(ShowDesktopHitHeight),
         nameof(ShowDesktopHorizontalAlignment), nameof(ShowDesktopVerticalAlignment),
         nameof(ShowDesktopLineWidth), nameof(ShowDesktopLineHeight), nameof(ShowDesktopChipMargin),
@@ -1160,6 +1163,81 @@ internal partial class BarWindow : AppBarWindow
     /// <inheritdoc cref="TraySlotWidth"/>
     public double TraySlotHeight => IsVertical ? TraySlotMetrics.Pitch : Metrics.ContentBand;
 
+    /// <summary>
+    /// Length across a side bar of the pane behind a trailing glyph: what a bottom bar's is tall.
+    /// </summary>
+    private const double SideChipAcross = 36.0;
+
+    /// <summary>Room round a trailing control's hover pane inside its slot.</summary>
+    /// <remarks>
+    /// <para>
+    /// <b>Turned with the bar.</b> The panes were inset 6 DIP top and bottom, which trims a bottom
+    /// bar's 48 DIP band to a 36 DIP pane. On a side bar the same 6 came off a 26 DIP slot, and left
+    /// a strip 14 DIP tall and as wide as the bar, thinner than the glyph it was behind.
+    /// </para>
+    /// <para>
+    /// The clearance goes on the axis that crosses the bar on every edge, and the axis along the bar
+    /// keeps the 2 DIP it always had.
+    /// </para>
+    /// </remarks>
+    internal static Thickness SlotChipMargin(bool vertical, double band, double alongGap)
+    {
+        double across = (band - SideChipAcross) / 2.0;
+        return vertical ? new Thickness(across, alongGap, across, alongGap) : new Thickness(alongGap, across, alongGap, across);
+    }
+
+    /// <inheritdoc cref="SlotChipMargin"/>
+    public Thickness TrayChipMargin => SlotChipMargin(IsVertical, Metrics.ContentBand, 2);
+
+    /// <inheritdoc cref="SlotChipMargin"/>
+    public Thickness SystemClusterChipMargin => SlotChipMargin(IsVertical, Metrics.ContentBand, 1);
+
+    /// <summary>
+    /// The language indicator's height. On a side bar it is a key of its own rather than a glyph's
+    /// slot: about as tall as its text is wide, as it is on a bottom bar.
+    /// </summary>
+    public double LanguageSlotHeight => IsVertical ? SideLanguageHeight : Metrics.ContentBand;
+
+    /// <inheritdoc cref="LanguageSlotHeight"/>
+    internal const double SideLanguageHeight = 32.0;
+
+    /// <summary>As wide as its text on a side bar, so the pane is a key rather than a band.</summary>
+    public HorizontalAlignment LanguageHorizontalAlignment =>
+        IsVertical ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+
+    /// <summary>The gap before the language indicator, along the bar.</summary>
+    public Thickness LanguageMargin => IsVertical ? new Thickness(0, 6, 0, 0) : new Thickness(6, 0, 0, 0);
+
+    /// <inheritdoc cref="SlotChipMargin"/>
+    public Thickness LanguageChipMargin => IsVertical ? default : new Thickness(0, 6, 0, 6);
+
+    /// <summary>
+    /// The clock's height. On a side bar it holds both lines, the time and the date, whichever are
+    /// showing, so the pane covers them and nothing moves when the date appears.
+    /// </summary>
+    /// <remarks>
+    /// It was a glyph's slot there, 26 DIP for about 32 DIP of text, so the pane behind it was a
+    /// strip through the middle of the two lines.
+    /// </remarks>
+    public double ClockSlotHeight => IsVertical ? SideClockHeight : Metrics.ContentBand;
+
+    /// <inheritdoc cref="ClockSlotHeight"/>
+    internal const double SideClockHeight = 44.0;
+
+    /// <summary>Room round the clock's pane. Wider than the text on a bottom bar, the bar's width on a side one.</summary>
+    public Thickness ClockChipMargin => IsVertical ? new Thickness(SideClockChipInset, 2, SideClockChipInset, 2) : new Thickness(-7, 6, -7, 6);
+
+    /// <summary>
+    /// Holds the clock's pane, grown by its hover scale, just inside a side bar's edges.
+    /// </summary>
+    internal const double SideClockChipInset = 2.0;
+
+    /// <summary>
+    /// Where the clock's pane is drawn: with the clock, except across a side bar, where it is as
+    /// wide as the bar and any travel would push its edge off it.
+    /// </summary>
+    public TranslateTransform ClockChipOffset { get; } = new();
+
     /// <summary>Drawn extent of a tray icon.</summary>
     public double TrayIconExtent => TraySlotMetrics.IconExtent;
 
@@ -1268,6 +1346,9 @@ internal partial class BarWindow : AppBarWindow
             ? ClampClockAcross(_clockDriftX, ActualWidth, ClockTextWidth())
             : _clockDriftX;
         ClockOffset.Y = _clockDriftY;
+
+        ClockChipOffset.X = IsVertical ? 0.0 : ClockOffset.X;
+        ClockChipOffset.Y = ClockOffset.Y;
     }
 
     /// <summary>
@@ -1332,8 +1413,9 @@ internal partial class BarWindow : AppBarWindow
     internal const double ClockLeadingGap = 12.0;
 
     /// <inheritdoc cref="ClockLeadingGap"/>
+    /// <remarks>Less on a side bar, where the clock's slot has room above its text already.</remarks>
     public Thickness ClockMargin => IsVertical
-        ? new Thickness(0, ClockLeadingGap, 0, 0)
+        ? new Thickness(0, 6, 0, 0)
         : new Thickness(ClockLeadingGap, 0, 0, 0);
 
     /// <summary>Current time, refreshed once a minute.</summary>
@@ -1968,7 +2050,7 @@ internal partial class BarWindow : AppBarWindow
     /// <b>At the top of a side bar, only the show-desktop control.</b> The inset and the padding are
     /// there for the clock, whose drift is not held inside a slot of its own. The first thing at the
     /// top of a side bar is a tray slot, which contains its own drift (P5), or with nothing hosted a
-    /// clock already held off by <see cref="ClockLeadingGap"/>. Holding both back as well left the
+    /// clock with room above its text in its own slot. Holding both back as well left the
     /// group floating some 35 DIP below the corner with nothing in between.
     /// </remarks>
     internal static double TrailingReservedFor(BarMetrics metrics) =>
