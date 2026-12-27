@@ -125,14 +125,15 @@ public class TierTests
     [Fact]
     public void Dwell_Guard_Blocks_A_Pointer_Merely_Crossing_The_Bar()
     {
-        // §3.4: do not promote to Tier 2 until the pointer has been inside 40 px for 60 ms.
+        // §3.4: do not promote to Tier 2 until the pointer has been inside the engaged band for
+        // the dwell time.
         TierController controller = new();
 
-        controller.Update(distance: 10.0, seconds: 0.030);
+        controller.Update(distance: 10.0, seconds: 0.020);
         Assert.True(controller.Level < 1.0, "Nothing promotes to Tier 2 within the dwell window.");
         Assert.Equal(1.0, controller.TargetLevel(10.0, dwellSatisfied: false));
 
-        controller.Update(distance: 10.0, seconds: 0.040);
+        controller.Update(distance: 10.0, seconds: 0.020);
         Assert.True(controller.DwellSecondsElapsed >= TierController.DwellSeconds);
         Assert.Equal(2.0, controller.TargetLevel(10.0, dwellSatisfied: true));
     }
@@ -153,16 +154,16 @@ public class TierTests
     {
         // §3.4: release is deliberately slower so the bar does not flicker during transient
         // pointer passes.
-        Assert.Equal(0.120, TierController.AttackSeconds);
-        Assert.Equal(0.400, TierController.ReleaseSeconds);
+        Assert.Equal(0.080, TierController.AttackSeconds);
+        Assert.Equal(0.250, TierController.ReleaseSeconds);
 
         TierController rising = new();
         rising.Reset(0.0);
-        rising.Update(distance: 60.0, seconds: 0.060);       // half of the attack time
+        rising.Update(distance: 60.0, seconds: 0.040);       // half of the attack time
 
         TierController falling = new();
         falling.Reset(1.0);
-        falling.Update(distance: 300.0, seconds: 0.060);     // and of the release
+        falling.Update(distance: 300.0, seconds: 0.040);     // the same time, of the release
 
         Assert.True(rising.Level > 1.0 - falling.Level,
             "One attack time-constant must move further than one release time-constant.");

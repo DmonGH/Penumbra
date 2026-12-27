@@ -72,6 +72,24 @@ internal sealed partial class WindowPicker : Window
     /// </remarks>
     private static readonly TimeSpan FadeIn = TimeSpan.FromSeconds(TierController.AttackSeconds);
 
+    /// <summary>How long the preview takes to appear.</summary>
+    private static readonly TimeSpan OpenTime = TimeSpan.FromMilliseconds(130);
+
+    /// <summary>
+    /// How far the preview travels while it appears, in DIP: from touching the bar to its place.
+    /// </summary>
+    internal const double OpenSlide = PickerPlacement.Gap;
+
+    /// <summary>The whole window's opacity, thumbnails included. See <see cref="WindowFade"/>.</summary>
+    private static readonly DependencyProperty ShownProperty = DependencyProperty.Register(
+        "Shown", typeof(double), typeof(WindowPicker),
+        new PropertyMetadata(1.0, (d, e) => ((WindowPicker)d)._fade?.Set((double)e.NewValue)));
+
+    /// <summary>How much of <see cref="OpenSlide"/> is left to travel, 1 to 0.</summary>
+    private static readonly DependencyProperty SlideProperty = DependencyProperty.Register(
+        "Slide", typeof(double), typeof(WindowPicker),
+        new PropertyMetadata(0.0, (d, _) => ((WindowPicker)d).PlaceOnScreen()));
+
     private const double ColumnWidth = 200.0;
     private const double ThumbnailHeight = 116.0;
     private const double HeaderHeight = 22.0;
@@ -120,9 +138,14 @@ internal sealed partial class WindowPicker : Window
     /// <param name="workDip">The work area of the bar's own monitor, in the same units.</param>
     /// <param name="edge">The edge the bar is on.</param>
     /// <param name="dpiScale">The scale of the bar's monitor, which the picker opens on.</param>
+    /// <param name="animate">
+    /// Whether it fades and slides in. Not when it replaces another application's preview: moving
+    /// along the row would then blink the panel at every icon.
+    /// </param>
     public WindowPicker(TaskbarSlot slot, WpfRect anchorScreenDip, WpfRect barScreenDip,
-                        WpfRect workDip, BarEdge edge, double dpiScale)
+                        WpfRect workDip, BarEdge edge, double dpiScale, bool animate)
     {
+        _animate = animate && SystemParameters.ClientAreaAnimation;
         _slot = slot;
         _barScreenDip = barScreenDip;
         _anchorScreenDip = anchorScreenDip;
@@ -137,12 +160,25 @@ internal sealed partial class WindowPicker : Window
         Point at = Corner();
         Left = at.X;
         Top = at.Y;
-        SourceInitialized += (_, _) => PlaceOnScreen();
+        SourceInitialized += (_, _) =>
+        {
+            // Before the window is shown, so it never appears for a frame at full strength.
+            if (_animate)
+            {
+                SetValue(ShownProperty, 0.0);
+                SetValue(SlideProperty, 1.0);
+            }
+
+            if (PresentationSource.FromVisual(this) is HwndSource source)
+                _fade = new WindowFade(source, (double)GetValue(ShownProperty));
+
+            PlaceOnScreen();
+        };
 
         _watch = new DispatcherTimer(DispatcherPriority.Background)
         {
             // 30 Hz rather than 10. At 100 ms the picker could sit lit for a tenth of a second
-            // after the bar had begun to dim, which is visible against an 800 ms fade. It runs
+            // after the bar had begun to dim, which is visible against the fade. It runs
             // only while the picker is up, so it still costs nothing in steady state (§6.6).
             Interval = TimeSpan.FromMilliseconds(32),
         };
@@ -340,7 +376,7 @@ internal sealed partial class WindowPicker : Window
         IntPtr handle = new WindowInteropHelper(this).Handle;
         if (handle == IntPtr.Zero) return;
 
-        Point at = Corner();
+        Point at = PickerPlacement.TowardsBar(_edge, Corner(), OpenSlide * (double)GetValue(SlideProperty));
         SetWindowPos(handle, IntPtr.Zero,
                      (int)Math.Round(at.X * _dpiScale), (int)Math.Round(at.Y * _dpiScale), 0, 0,
                      SwpNoSize | SwpNoZOrder | SwpNoActivate);
@@ -390,8 +426,44 @@ internal sealed partial class WindowPicker : Window
         {
             RegisterThumbnails();
             _watch.Start();
+
+            // Only now, with the live pictures in place: started any earlier, the first frames
+            // show the placeholder icons and then switch.
+            Appear();
         });
     }
+
+    /// <summary>Fades and slides the preview in, from the bar to its place.</summary>
+    private void Appear()
+    {
+        if (!_animate) return;
+
+        // The pointer may already have left, in which case the fade out owns the opacity.
+        if (!_fading) Fade(1.0, OpenTime);
+
+        BeginAnimation(SlideProperty, new DoubleAnimation(0.0, OpenTime)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
+    }
+
+    /// <summary>Animates the whole window's opacity from wherever it is.</summary>
+    private void Fade(double to, TimeSpan time, Action? then = null)
+    {
+        DoubleAnimation fade = new()
+        {
+            To = to,
+            Duration = time,
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        };
+
+        if (then is not null) fade.Completed += (_, _) => then();
+
+        BeginAnimation(ShownProperty, fade);
+    }
+
+    private readonly bool _animate;
+    private WindowFade? _fade;
 
     /// <summary>
     /// Registers each thumbnail and places it in its host's rectangle, converted to physical pixels.
@@ -633,24 +705,15 @@ internal sealed partial class WindowPicker : Window
 
         _fading = true;
 
-        DoubleAnimation fade = new()
-        {
-            To = 0.0,
-            Duration = FadeOut,
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
-        };
-
-        fade.Completed += (_, _) =>
+        Fade(0.0, FadeOut, then: () =>
         {
             if (_fading) Dismiss();
-        };
-
-        BeginAnimation(OpacityProperty, fade);
+        });
     }
 
     /// <summary>Brings it back if the pointer returned before it had gone.</summary>
     /// <remarks>
-    /// A second animation rather than an assignment to <c>Opacity</c>: a running animation holds
+    /// A second animation rather than an assignment: a running animation holds
     /// the property, so setting it directly while one is in flight does nothing visible. Handing
     /// the fade a new target is what stops it, and the flag is what stops its <c>Completed</c>
     /// handler closing a picker that is on its way back.
@@ -661,14 +724,7 @@ internal sealed partial class WindowPicker : Window
 
         _fading = false;
 
-        DoubleAnimation back = new()
-        {
-            To = 1.0,
-            Duration = FadeIn,
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
-        };
-
-        BeginAnimation(OpacityProperty, back);
+        Fade(1.0, FadeIn);
     }
 
     private bool _fading;

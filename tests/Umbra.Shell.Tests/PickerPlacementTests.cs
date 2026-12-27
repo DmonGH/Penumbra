@@ -50,6 +50,28 @@ public class PickerPlacementTests
         ? new Rect(bar.Left, bar.Top + along, Thickness, Pitch)
         : new Rect(bar.Left + along, bar.Top, Pitch, Thickness);
 
+    /// <summary>The slide starts against the bar: never over it, and never past the preview's place.</summary>
+    [Theory]
+    [MemberData(nameof(Bars))]
+    public void It_Slides_Out_From_The_Bars_Edge(double x, double y, double w, double h, BarEdge edge)
+    {
+        Rect screen = new(x, y, w, h);
+        Rect bar = BarOn(screen, edge);
+        Point rest = PickerPlacement.Beside(edge, IconOn(bar, edge, 500), bar, Preview, WorkOn(screen, edge));
+
+        Rect start = new(PickerPlacement.TowardsBar(edge, rest, WindowPicker.OpenSlide), Preview);
+        double gap = edge switch
+        {
+            BarEdge.Bottom => bar.Top - start.Bottom,
+            BarEdge.Top => start.Top - bar.Bottom,
+            BarEdge.Left => start.Left - bar.Right,
+            _ => bar.Left - start.Right,
+        };
+
+        Assert.Equal(0.0, gap, 6);
+        Assert.Equal(rest, PickerPlacement.TowardsBar(edge, rest, 0.0));
+    }
+
     /// <summary>In the middle of the bar: against it, and centred on its icon, on its monitor.</summary>
     [Theory]
     [MemberData(nameof(Bars))]
