@@ -16,6 +16,11 @@ namespace Umbra.Core.Layout;
 /// must not be quoted as though it does.
 /// </para>
 /// <para>
+/// <b>The bar no longer takes that trade.</b> The long travel left small icons sitting off the
+/// middle of the bar for minutes at a time, so the shell now drifts every size by the full-size
+/// icon's amplitude. What a smaller resting icon buys there is less lit area.
+/// </para>
+/// <para>
 /// <b>Why ramp it rather than just shrinking.</b> A permanently smaller icon is a poor trade, and
 /// it is unnecessary. Under P3 the wear that matters accrues at Tier 0 and Tier 1, which together
 /// run ~100% duty; Tier 2 is ~0.1%. Shrinking only while the bar is monochrome keeps essentially

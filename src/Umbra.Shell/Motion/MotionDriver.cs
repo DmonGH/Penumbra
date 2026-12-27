@@ -40,6 +40,7 @@ internal sealed class MotionDriver : IDisposable
     /// </remarks>
     private readonly MotionClock _clock = new(MotionModel.LaunchPhaseSeconds);
     private readonly Func<BarMetrics> _metricsNow;
+    private readonly Func<BarMetrics> _iconMetrics;
     private DateTime _lastTick = DateTime.UtcNow;
     private int _loggedTicks;
 
@@ -49,9 +50,14 @@ internal sealed class MotionDriver : IDisposable
     /// gutter — so the amplitude has to be re-read every tick or a grown icon would still be
     /// carrying a dormant icon's offset and would escape its slot, breaking P5.
     /// </param>
-    public MotionDriver(Func<BarMetrics> metricsNow)
+    /// <param name="iconMetrics">
+    /// The metrics the icons and Start drift by: the full-size icon's, whatever size is drawn. See
+    /// <see cref="IconOffset"/>.
+    /// </param>
+    public MotionDriver(Func<BarMetrics> metricsNow, Func<BarMetrics> iconMetrics)
     {
         _metricsNow = metricsNow;
+        _iconMetrics = iconMetrics;
 
         _timer = new DispatcherTimer(DispatcherPriority.Render)
         {
@@ -111,10 +117,53 @@ internal sealed class MotionDriver : IDisposable
     /// </summary>
     public const double ClockShortAxisScale = 0.5;
 
+    /// <summary>How much of the short-axis amplitude the icons use, as the clock does.</summary>
+    public const double IconShortAxisScale = 0.5;
+
+    /// <summary>
+    /// The offset of the icons and Start at a motion time.
+    /// </summary>
+    /// <param name="seconds">Motion time.</param>
+    /// <param name="fullSize">Metrics for the icon at its full, engaged size.</param>
+    /// <remarks>
+    /// <para>
+    /// <b>The full-size icon's drift, at every size.</b> Deriving it from the size being drawn gave
+    /// a small resting icon a wide gutter and so a long travel: a 16 px icon went 10 px up or down
+    /// in a 48 px bar and stayed there for minutes, reported as icons stuck at the top of the bar.
+    /// The travel then shrank as the icon grew under the pointer, so the icon moved while it grew
+    /// and one side of it stood still, reported as zooming from the right. One travel for every
+    /// size means it grows about its own centre.
+    /// </para>
+    /// <para>
+    /// <b>Halved across the bar</b>, for the reason the clock is: the screen edge beside it makes
+    /// that axis conspicuous. The icons stay within about 3 px of the middle of the bar.
+    /// </para>
+    /// <para>
+    /// <b>What it costs</b>, over 24 h of the model: the hottest pixel under a resting 16 px icon is
+    /// lit all the time instead of 82% of it, and under an 18 px one instead of 96%. A 1.5 px line
+    /// across the bar keeps 0.35 of its duty rather than 0.11. Taken knowingly, for icons that sit
+    /// where people expect them.
+    /// </para>
+    /// <para>
+    /// P5 holds because no icon is ever drawn larger than the full size this is derived from.
+    /// </para>
+    /// </remarks>
+    internal static MotionOffset IconOffset(double seconds, BarMetrics fullSize)
+    {
+        MotionOffset offset = MotionModel.IconRow(seconds, fullSize.Slot, fullSize.ShortAxisDriftAmplitude);
+        return offset with { Across = offset.Across * IconShortAxisScale };
+    }
+
     private bool _enabled = true;
 
-    /// <summary>Raised when the offset changes, in device-independent pixels.</summary>
+    /// <summary>
+    /// Raised when the bar's offset changes, in device-independent pixels. The notification area
+    /// takes its share of this one; the icons have their own.
+    /// </summary>
     public event Action<double, double>? OffsetChanged;
+
+    /// <summary>As <see cref="OffsetChanged"/>, but for the icons and Start (<see cref="IconOffset"/>).</summary>
+    public event Action<double, double>? IconOffsetChanged;
 
     /// <summary>As <see cref="OffsetChanged"/>, but for the clock's own jitter frequencies (§6.4).</summary>
     public event Action<double, double>? ClockOffsetChanged;
@@ -151,6 +200,7 @@ internal sealed class MotionDriver : IDisposable
         {
             _timer.Stop();
             OffsetChanged?.Invoke(0, 0);
+            IconOffsetChanged?.Invoke(0, 0);
             ClockOffsetChanged?.Invoke(0, 0);
         }
     }
@@ -218,6 +268,10 @@ internal sealed class MotionDriver : IDisposable
 
         (double dx, double dy) = offset.ToScreen(metrics.Edge);
         OffsetChanged?.Invoke(dx, dy);
+
+        BarMetrics fullSize = _iconMetrics();
+        (double ix, double iy) = IconOffset(_clock.PhaseSeconds, fullSize).ToScreen(fullSize.Edge);
+        IconOffsetChanged?.Invoke(ix, iy);
 
         // The clock drifts with everything else but jitters on its own frequencies (§6.4).
         MotionOffset clock = MotionModel.Clock(

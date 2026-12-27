@@ -527,29 +527,21 @@ internal partial class SettingsWindow : Window
         Commit();
     }
 
-    /// <summary>
-    /// Says what the chosen size actually buys, because the geometry is misleading.
-    /// </summary>
+    private void UpdateIconSizeReadout() => IconSizeReadout.Text = DescribeIconSize(IconSize.Value);
+
+    /// <summary>What a resting icon size buys: how much less of the bar it lights than full size.</summary>
     /// <remarks>
-    /// The permanently-lit core vanishes at 19.29 px and buys nothing there — the hottest pixel is
-    /// still lit 99.8% of the time. A user dragging this slider to 20 would otherwise reasonably
-    /// conclude they had fixed the problem.
+    /// It used to promise cooler pixels, which came from small icons drifting further. They no
+    /// longer do (<see cref="Motion.MotionDriver.IconOffset"/>), so lit area is the whole gain.
     /// </remarks>
-    private void UpdateIconSizeReadout()
+    internal static string DescribeIconSize(double value)
     {
-        double size = Math.Round(IconSize.Value);
+        double size = Math.Round(value);
+        double ratio = size / UmbraSettings.FullIconSize;
+        double less = Math.Round((1.0 - ratio * ratio) * 100.0);
 
-        string effect = size switch
-        {
-            >= 24 => "no change",
-            >= 19 => "no gain",
-            >= 18 => "1.04x cooler",
-            >= 16 => "1.25x cooler",
-            >= 14 => "1.63x cooler",
-            _ => "2.32x cooler",
-        };
-
-        IconSizeReadout.Text = string.Create(CultureInfo.InvariantCulture, $"{size:F0} px · {effect}");
+        return string.Create(CultureInfo.InvariantCulture,
+            $"{size:F0} px · {(less <= 0 ? "full size" : $"{less:F0}% less light")}");
     }
 
     private void OnBrightnessChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
