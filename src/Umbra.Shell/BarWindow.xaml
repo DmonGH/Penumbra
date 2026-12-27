@@ -305,7 +305,7 @@
                   Width="{Binding TraySlotWidth, RelativeSource={RelativeSource AncestorType=Window}}"
                   Height="{Binding TraySlotHeight, RelativeSource={RelativeSource AncestorType=Window}}">
 
-                <Control Style="{StaticResource HolographicChip}" Margin="2,6">
+                <Control Style="{StaticResource HolographicChip}" Margin="{Binding TrayChipMargin, RelativeSource={RelativeSource AncestorType=Window}}">
                     <Control.RenderTransform>
                         <TranslateTransform X="{Binding TrayOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
                                             Y="{Binding TrayOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
@@ -854,7 +854,7 @@
               Width="{Binding TraySlotWidth, RelativeSource={RelativeSource AncestorType=Window}}"
               Height="{Binding TraySlotHeight, RelativeSource={RelativeSource AncestorType=Window}}">
 
-            <Control x:Name="TrayChevronChip" Style="{StaticResource HolographicChip}" Margin="2,6">
+            <Control x:Name="TrayChevronChip" Style="{StaticResource HolographicChip}" Margin="{Binding TrayChipMargin}">
                 <Control.RenderTransform>
                     <TranslateTransform X="{Binding TrayOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
                                         Y="{Binding TrayOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
@@ -943,7 +943,7 @@
               ToolTipOpening="OnSystemClusterToolTipOpening"
               VerticalAlignment="Center">
 
-            <Control Style="{StaticResource HolographicChip}" Margin="1,6">
+            <Control Style="{StaticResource HolographicChip}" Margin="{Binding SystemClusterChipMargin}">
                 <Control.RenderTransform>
                     <TranslateTransform X="{Binding TrayOffset.X}" Y="{Binding TrayOffset.Y}" />
                 </Control.RenderTransform>
@@ -1028,15 +1028,17 @@
                   Visibility="{Binding LanguageVisibility}"
                   MouseLeftButtonUp="OnLanguageClick"
                   VerticalAlignment="Center"
-                  Height="{Binding TraySlotHeight}"
-                  Margin="6,0,0,0">
+                  HorizontalAlignment="{Binding LanguageHorizontalAlignment}"
+                  Height="{Binding LanguageSlotHeight}"
+                  Margin="{Binding LanguageMargin}">
 
                 <!--
                     Full band height, like every other control in this group. Sized to its text it
                     was as short as the glyphs are tall and half again as wide, so the chip came
-                    out a letterbox rather than a key.
+                    out a letterbox rather than a key. On a side bar the band runs the other way,
+                    so the slot there has a height of its own and the chip fills it.
                 -->
-                <Control Style="{StaticResource HolographicChip}" Margin="0,6">
+                <Control Style="{StaticResource HolographicChip}" Margin="{Binding LanguageChipMargin}">
                     <Control.RenderTransform>
                         <TranslateTransform X="{Binding LanguageOffset.X}" Y="{Binding LanguageOffset.Y}" />
                     </Control.RenderTransform>
@@ -1074,7 +1076,7 @@
                   ToolTipService.Placement="{Binding TooltipPlacement}"
                   MouseLeftButtonUp="OnClockClick"
                   Margin="{Binding ClockMargin}"
-                  Height="{Binding TraySlotHeight}"
+                  Height="{Binding ClockSlotHeight}"
                   VerticalAlignment="Center">
 
                 <!--
@@ -1083,9 +1085,9 @@
                     the pointer arrives, so the chip was always one layout pass behind the thing
                     it was meant to be behind.
                 -->
-                <Control Style="{StaticResource HolographicChip}" Margin="-7,6">
+                <Control Style="{StaticResource HolographicChip}" Margin="{Binding ClockChipMargin}">
                     <Control.RenderTransform>
-                        <TranslateTransform X="{Binding ClockOffset.X}" Y="{Binding ClockOffset.Y}" />
+                        <TranslateTransform X="{Binding ClockChipOffset.X}" Y="{Binding ClockChipOffset.Y}" />
                     </Control.RenderTransform>
                 </Control>
 
