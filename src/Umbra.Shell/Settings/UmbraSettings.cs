@@ -79,10 +79,9 @@ internal sealed class UmbraSettings
     /// Windows 11 size for the whole of the time anyone is actually looking at it.
     /// </para>
     /// <para>
-    /// 16 rather than a smaller number because <see cref="IconSizeRamp"/> shows the payoff curve is
-    /// brutal: the permanently-lit core vanishes at 19.29 px and buys <i>nothing</i> there, 16 px is
-    /// the first size where the hottest pixel actually cools (1.25×), and going further trades
-    /// legibility fast — 12 px reaches 2.32× but no longer reads as a taskbar.
+    /// What it buys is lit area: a 16 px icon lights 56% less of the bar than a 24 px one, and 12 px
+    /// 75% less, but at 12 px the row no longer reads as a taskbar. It does not cool the pixels
+    /// under the middle of the icon, because every size drifts by the same amount.
     /// </para>
     /// </remarks>
     public double DormantIconSize { get; set; } = 16.0;
@@ -521,7 +520,7 @@ internal sealed class UmbraSettings
         $"alignment = {Alignment}",
         "",
         "# Icon extent while dormant, at 100% scaling. Grows back to 24 on hover.",
-        "# 20 buys nothing; 16 is the first size where burn-in actually improves.",
+        "# Smaller lights less of the bar: 16 gives 56% less light than 24.",
         string.Create(CultureInfo.InvariantCulture, $"dormantIconSize = {DormantIconSize}"),
         "",
         "# Percent of the resting greys' light, 10 to 100. Never brighter than the default;",

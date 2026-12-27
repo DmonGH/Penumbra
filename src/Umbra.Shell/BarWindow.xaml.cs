@@ -492,13 +492,13 @@ internal partial class BarWindow : AppBarWindow
 
         if (MotionEnabled)
         {
-            _motion = new MotionDriver(() => CurrentMetrics);
+            _motion = new MotionDriver(() => CurrentMetrics, () => IconDriftMetricsFor(Metrics));
 
             // The bar's own ratio, not the spec's: the tray is drawn at 20-in-28 rather than
             // §7.1's 16-in-24. See TrayPitchExtent for why the two have to move together.
             double trayRatio = TrayDriftRatio;
 
-            _motion.OffsetChanged += (dx, dy) =>
+            _motion.IconOffsetChanged += (dx, dy) =>
             {
                 ContentOffset.X = dx;
                 ContentOffset.Y = dy;
@@ -507,7 +507,10 @@ internal partial class BarWindow : AppBarWindow
                 // it is the one the band's clearance does not protect. See ClampPillOffset.
                 PillOffset.X = IsVertical ? ClampPillOffset(dx, PillEdgeClearance) : dx;
                 PillOffset.Y = IsVertical ? dy : ClampPillOffset(dy, PillEdgeClearance);
+            };
 
+            _motion.OffsetChanged += (dx, dy) =>
+            {
                 TrayOffset.X = dx * trayRatio;
                 TrayOffset.Y = dy * trayRatio;
 
@@ -537,11 +540,12 @@ internal partial class BarWindow : AppBarWindow
             BringUpLog.Write("motion disabled by settings (or --no-motion)");
         }
 
+        BarMetrics icons = IconDriftMetricsFor(Metrics);
         BringUpLog.Write(string.Create(CultureInfo.InvariantCulture,
-            $"motion: drift +/-{Metrics.Slot.DriftAmplitude:F2} px long axis, " +
-            $"+/-{Metrics.ShortAxisDriftAmplitude:F2} px short axis, " +
-            $"micro +/-{Metrics.Slot.MicroAmplitude:F2} px at {MotionModel.MicroUpdateRateHz} Hz, " +
-            $"peak {Metrics.Slot.PeakOffset:F2} px against a {Metrics.Slot.Gutter:F2} px gutter"));
+            $"motion: icons peak +/-{icons.Slot.PeakOffset:F2} px long axis, " +
+            $"+/-{icons.ShortAxisPeakOffset * MotionDriver.IconShortAxisScale:F2} px short axis, " +
+            $"at any icon size, against a {icons.Slot.Gutter:F2} px gutter at full size; " +
+            $"{MotionModel.MicroUpdateRateHz} Hz"));
     }
 
     /// <summary>
@@ -634,7 +638,7 @@ internal partial class BarWindow : AppBarWindow
             return;
         }
 
-        new MotionSpeedWindow(_motion, CurrentMetrics, suspended =>
+        new MotionSpeedWindow(_motion, IconDriftMetricsFor(Metrics), suspended =>
         {
             if (_wear is not null) _wear.Suspended = suspended;
         }).ShowInFront();
@@ -1919,8 +1923,8 @@ internal partial class BarWindow : AppBarWindow
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The shrink exists to widen the gutter, because §6.2 derives drift amplitude from the gutter
-    /// — a smaller icon travels further and so each screen pixel beneath it rests more. Paying for
+    /// The shrink lights less of the bar: a 16 px icon covers 44% of the area a 24 px one does. It
+    /// no longer drifts further for being smaller (<see cref="MotionDriver.IconOffset"/>). Paying for
     /// that with a permanently smaller icon is a poor trade, and it is not necessary: the wear that
     /// matters accrues at Tier 0 and Tier 1, which together run ~100% duty (P3), while Tier 2 is
     /// ~0.1%. Shrinking only while dormant keeps essentially the whole benefit and gives back the
@@ -1997,7 +2001,7 @@ internal partial class BarWindow : AppBarWindow
     /// </para>
     /// <para>
     /// <b>P5 holds because Start is never drawn larger than the icon.</b> The glyph rides
-    /// <see cref="ContentOffset"/>, whose amplitude is derived from the icon actually drawn, so
+    /// <see cref="ContentOffset"/>, whose amplitude is derived from the icon at full size, so
     /// anything no wider than that icon stays inside the slot with it. Start is 23.3/26 of the
     /// icon at every point on the ramp. <c>StartGlyphScaleTests</c> pins that, since with the row
     /// at the screen edge a Start glyph wider than the icon would clip at the corner.
@@ -2038,6 +2042,17 @@ internal partial class BarWindow : AppBarWindow
         Metrics.Scale,
         Metrics.MeasuredWindows11RowInset,
         IconExtent / Metrics.Scale);
+
+    /// <summary>
+    /// Metrics for the icon at its full, engaged size, which the icons and Start drift by at every
+    /// size. See <see cref="MotionDriver.IconOffset"/>. Static so it can be asserted without a window.
+    /// </summary>
+    internal static BarMetrics IconDriftMetricsFor(BarMetrics metrics) => new(
+        metrics.Edge,
+        metrics.Alignment,
+        metrics.Scale,
+        metrics.MeasuredWindows11RowInset,
+        ActiveIconExtent);
 
     /// <summary>Content band across the bar's short axis. 56 DIP vertical, 48 horizontal.</summary>
     public double ContentBand => Metrics.ContentBand;
@@ -2148,10 +2163,9 @@ internal partial class BarWindow : AppBarWindow
         bar.OnPropertyChanged(nameof(ShowsSeconds));
         bar.OnPropertyChanged(nameof(ShowsShowDesktopLine));
 
-        // The icon grows with the tier, and its permitted drift amplitude shrinks as it does.
-        // Republish the offset now rather than waiting up to half a second for the next motion
-        // tick, or the icon would briefly be drawn large while still carrying a dormant-sized
-        // offset -- outside its own slot, which is exactly what P5 forbids.
+        // The clock and the notification area still take their drift from the size being drawn,
+        // which has just changed. Republish now rather than on the next motion tick. The icons' own
+        // drift does not depend on their size (MotionDriver.IconOffset).
         bar.OnPropertyChanged(nameof(IconExtent));
         bar.OnPropertyChanged(nameof(HoverChipExtent));
         bar.OnPropertyChanged(nameof(StartGlyphScale));

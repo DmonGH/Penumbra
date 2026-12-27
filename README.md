@@ -92,21 +92,21 @@ against a light one.
 Brightness decides how much wear there is; drift decides what shape it is in. They are different
 axes and only the first one is a ratio.
 
-Sliding a 20 px icon by ±6.8 px cannot lower the wear at its centre — the middle is covered either
+Sliding a 20 px icon by ±6 px along the bar and ±3 px across it cannot lower the wear at its centre — the middle is covered either
 way, which is why the spec puts the reduction at 1.00× and why your panel's own pixel shift, at one
 pixel every few minutes, does nothing there either. But two things the ratio cannot see:
 
-| | drifting vs static |
-| :---- | ----: |
-| Peak wear, centre of an icon | 1.00× |
-| Peak wear, a 1.9 px glyph stroke | **8.3× less** |
-| Peak wear, a 1 px anti-aliased edge | **18.1× less** |
-| Sharpness of the icon's own boundary | **20× softer** |
-| Width the boundary falls off over | 0.5 px → **11 px** |
+| drifting vs static | along the bar | across it |
+| :---- | ----: | ----: |
+| Peak wear, centre of an icon | 1.00× | 1.00× |
+| Peak wear, a 1.9 px glyph stroke | **5.0× less** | **2.3× less** |
+| Peak wear, a 1 px anti-aliased edge | **9.3× less** | **4.3× less** |
+| Sharpness of the icon's own boundary | **18× softer** | **8.6× softer** |
+| Width the boundary falls off over | 0.5 px → **8 px** | 0.5 px → **4 px** |
 
 Anything narrower than the travel gets a real reduction, because it genuinely moves off itself.
 And the icon's *edge* — the part that makes a ghost legible as a shape rather than a haze — smears
-from a half-pixel cliff into an eleven-pixel shoulder. Total emitted light is unchanged to within
+from a half-pixel cliff into a shoulder several pixels wide. Total emitted light is unchanged to within
 0.1%; it is the same energy spread over more pixels.
 
 That matters because burn-in is noticed through contrast against its own surroundings, not through
