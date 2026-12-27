@@ -377,6 +377,19 @@ internal partial class BarWindow : AppBarWindow
     public TranslateTransform ContentOffset { get; } = new();
 
     /// <summary>
+    /// The hover highlight's offset: the icon's, held to what keeps the highlight in its slot.
+    /// </summary>
+    public TranslateTransform HoverChipOffset { get; } = new();
+
+    private void PlaceHoverChip()
+    {
+        double reach = HoverChipReach(AppIconsUseHolographicHover, Metrics.Scale);
+
+        HoverChipOffset.X = Math.Clamp(ContentOffset.X, -reach, reach);
+        HoverChipOffset.Y = Math.Clamp(ContentOffset.Y, -reach, reach);
+    }
+
+    /// <summary>
     /// The running indicator's offset: the full drift along the bar, clamped across it.
     /// </summary>
     /// <remarks>
@@ -502,6 +515,8 @@ internal partial class BarWindow : AppBarWindow
             {
                 ContentOffset.X = dx;
                 ContentOffset.Y = dy;
+
+                PlaceHoverChip();
 
                 // The pill is the one drifting element that is not centred in the content band, so
                 // it is the one the band's clearance does not protect. See ClampPillOffset.
@@ -739,6 +754,7 @@ internal partial class BarWindow : AppBarWindow
         StartAccentBrush = CappedBrush(settings.HoverAccent);
         AppIconHoverBrush = CappedBrush(settings.AppIconHoverColour);
         AppIconsUseHolographicHover = settings.AppIconHover == Settings.AppIconHover.Holographic;
+        PlaceHoverChip();
 
         OnPropertyChanged(nameof(AccentColor));
         OnPropertyChanged(nameof(StartAccentBrush));
@@ -1956,15 +1972,38 @@ internal partial class BarWindow : AppBarWindow
     /// Margin between the drawn icon and the hover chip behind it, per side.
     /// </summary>
     /// <remarks>
-    /// <b>2 px is not a taste decision, it is the largest value that keeps P5.</b> The chip is
-    /// concentric with the icon and drifts with it, so its outer edge sits at
-    /// <c>e/2 + margin + peakOffset</c> from the slot centre. §6.2 already holds back 5% of the
-    /// pitch — 2.2 px at a 44 px pitch — as a safety margin inside the gutter, and that is exactly
-    /// the room this borrows. Any larger and the chip leaves the slot at the drift extremes, which
-    /// P5 forbids and which would be visible only occasionally. <c>HoverChipStaysInItsSlot</c>
-    /// pins it across every icon size and tier level.
+    /// <para>
+    /// It was 2 px, the most that fits in a slot while the chip drifts exactly as far as the icon,
+    /// and it read as a highlight with no padding at all. At 5 px the chip would leave its slot at
+    /// the drift's extremes, which P5 forbids, so it follows the icon only as far as
+    /// <see cref="HoverChipReach"/> lets it.
+    /// </para>
+    /// <para>
+    /// The cost is that the two are not quite concentric when the drift is near an extreme: the
+    /// padding on that side narrows, but never below the 2 px it used to be everywhere.
+    /// <c>HoverChipTests</c> pins both halves.
+    /// </para>
     /// </remarks>
-    internal const double HoverChipMargin = 2.0;
+    internal const double HoverChipMargin = 5.0;
+
+    /// <summary>How much the holographic pane grows while it is hovered, from its style.</summary>
+    internal const double HoverPaneGrowth = 1.06;
+
+    /// <summary>
+    /// How far the hover highlight may move from the middle of its slot.
+    /// </summary>
+    /// <remarks>
+    /// Worked out from the icon at full size, whatever size it is drawn at, so the highlight does
+    /// not shift sideways while the icon under it is growing.
+    /// </remarks>
+    /// <param name="holographic">Whether it is the pane, which grows, rather than the chip.</param>
+    /// <param name="scale">The bar's scale.</param>
+    internal static double HoverChipReach(bool holographic, double scale)
+    {
+        double half = ActiveIconExtent * scale / 2.0 + HoverChipMargin;
+
+        return SlotMetrics.BasePitch * scale / 2.0 - half * (holographic ? HoverPaneGrowth : 1.0);
+    }
 
     /// <summary>
     /// Icon extent once the bar is engaged — slightly above §7.1's 24 px.
@@ -1972,9 +2011,9 @@ internal partial class BarWindow : AppBarWindow
     /// <remarks>
     /// A deliberate deviation, asked for so the icon reads as lifting toward the pointer rather
     /// than merely returning to normal. It stays inside P5 with room to spare: at 26 px the gutter
-    /// is 9 px, §6.2's amplitude falls to ±6.46 px, and the icon plus its hover chip reaches
-    /// 21.46 px against a 22 px half-slot. Anything much beyond this starts eating the chip's
-    /// margin, so <c>HoverChipTests</c> checks the pair rather than the icon alone.
+    /// is 9 px, §6.2's amplitude falls to ±6.46 px, and the icon reaches 19.46 px against a
+    /// 22 px half-slot. Anything much beyond this starts eating the hover chip's margin, so
+    /// <c>HoverChipTests</c> checks the pair rather than the icon alone.
     /// </remarks>
     internal const double ActiveIconExtent = 26.0;
 

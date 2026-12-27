@@ -1,3 +1,4 @@
+using System.IO;
 using Umbra.Core.Layout;
 using Umbra.Core.Tiers;
 using Umbra.Shell;
@@ -5,70 +6,78 @@ using Umbra.Shell;
 namespace Umbra.Shell.Tests;
 
 /// <summary>
-/// The hover chip drawn behind an icon the pointer is over.
+/// The highlight drawn behind an icon the pointer is over: room around the icon, and never over
+/// the neighbouring slot.
 /// </summary>
 /// <remarks>
-/// The chip is concentric with the icon and drifts with it, so it is wider than the thing P5
-/// already guarantees fits. Its margin therefore has to come out of the 5%-of-pitch safety margin
-/// §6.2 holds back inside the gutter, and nothing larger is legal. Getting this wrong puts the chip
-/// over the neighbouring slot only at the drift turnarounds — rarely, briefly, and never while
-/// anyone is looking for it.
+/// It is wider than the thing P5 already guarantees fits, so it follows the icon's drift only part
+/// of the way. Getting that wrong shows only at the drift's turnarounds: rarely, briefly, and never
+/// while anyone is looking for it.
 /// </remarks>
 public class HoverChipTests
 {
     private const double Pitch = SlotMetrics.BasePitch;
-    // The engaged size, which is the tightest case: the largest icon has the least gutter to
-    // drift in, so it is where the chip's margin has the least room.
     private const double Full = BarWindow.ActiveIconExtent;
 
-    private static double ChipReach(double iconExtent)
-    {
-        var slot = new SlotMetrics(Pitch, iconExtent);
-        return iconExtent / 2.0 + BarWindow.HoverChipMargin + slot.PeakOffset;
-    }
+    /// <summary>How far the icon really drifts, at every size it is drawn at.</summary>
+    private static double Drift => new SlotMetrics(Pitch, Full).PeakOffset;
 
-    /// <summary>P5, for every icon size and every point on the dormant → full-size ramp.</summary>
+    private static double Follow(double offset, bool holographic) => Math.Clamp(
+        offset, -BarWindow.HoverChipReach(holographic, 1.0), BarWindow.HoverChipReach(holographic, 1.0));
+
+    private static double HalfHighlight(double icon, bool holographic) =>
+        (icon / 2.0 + BarWindow.HoverChipMargin) * (holographic ? BarWindow.HoverPaneGrowth : 1.0);
+
+    /// <summary>P5, for every icon size, every point on the ramp and the whole drift.</summary>
     [Theory]
-    [InlineData(24.0)]
-    [InlineData(20.0)]
-    [InlineData(18.0)]
-    [InlineData(16.0)]
-    [InlineData(14.0)]
-    [InlineData(12.0)]
-    public void HoverChipStaysInItsSlot(double dormant)
+    [InlineData(24.0, false)]
+    [InlineData(18.0, false)]
+    [InlineData(12.0, false)]
+    [InlineData(24.0, true)]
+    [InlineData(18.0, true)]
+    [InlineData(12.0, true)]
+    public void The_Highlight_Stays_In_Its_Slot(double dormant, bool holographic)
     {
-        for (double level = 0.0; level <= 2.0; level += 0.01)
+        for (double level = 0.0; level <= 2.0; level += 0.05)
         {
             double blend = TierPalette.Resolve(BarElement.RunningIcon, level).ChromaBlend;
-            double extent = IconSizeRamp.Extent(dormant, Full, blend);
+            double half = HalfHighlight(IconSizeRamp.Extent(dormant, Full, blend), holographic);
 
-            Assert.True(ChipReach(extent) <= Pitch / 2.0,
-                $"dormant {dormant} at tier {level:F2}: chip reached {ChipReach(extent):F3} " +
-                $"against a {Pitch / 2.0:F1} px half-slot.");
+            for (double offset = -Drift; offset <= Drift; offset += 0.05)
+                Assert.True(half + Math.Abs(Follow(offset, holographic)) <= Pitch / 2.0 + 1e-9,
+                    $"dormant {dormant}, tier {level:F2}, drift {offset:F2}");
         }
     }
 
     /// <summary>
-    /// The margin is the largest one that works, so a wider chip must fail. Without this the test
-    /// above would pass just as happily on a margin of zero, and would not be pinning anything.
+    /// The complaint was a highlight with no padding. It has 5 px, and at the drift's far end,
+    /// where the slot leaves least room, still more than the 2 px it used to have everywhere.
     /// </summary>
-    [Fact]
-    public void A_Wider_Chip_Would_Break_P5()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void There_Is_Always_Room_Around_The_Icon(bool holographic)
     {
-        // The tightest case is the largest icon, which has the least gutter to drift in.
-        var slot = new SlotMetrics(Pitch, Full);
-        double headroom = Pitch / 2.0 - (Full / 2.0 + slot.PeakOffset);
+        Assert.True(HalfHighlight(Full, holographic) - Full / 2.0 >= 5.0);
 
-        Assert.True(BarWindow.HoverChipMargin <= headroom,
-            $"margin {BarWindow.HoverChipMargin} exceeds the {headroom:F3} px available.");
+        double narrowest = HalfHighlight(Full, holographic) + Follow(Drift, holographic) - (Full / 2.0 + Drift);
+        Assert.True(narrowest >= 2.5, $"{narrowest:F2} px");
+    }
 
-        // And it is genuinely close to the limit rather than trivially small.
-        Assert.True(BarWindow.HoverChipMargin > headroom / 2.0,
-            $"margin {BarWindow.HoverChipMargin} is far below the {headroom:F3} px available; " +
-            "this test is not constraining anything.");
+    /// <summary>The limit is what keeps it in: following the icon all the way would not fit.</summary>
+    [Fact]
+    public void Following_The_Icon_All_The_Way_Would_Leave_The_Slot() =>
+        Assert.True(HalfHighlight(Full, holographic: false) + Drift > Pitch / 2.0);
 
-        double tooWide = headroom + 0.5;
-        Assert.False(Full / 2.0 + tooWide + slot.PeakOffset <= Pitch / 2.0,
-            "A margin beyond the headroom must not fit, or the arithmetic here is wrong.");
+    /// <summary>The pane's growth is written in its style; the arithmetic here must use the same.</summary>
+    [Fact]
+    public void The_Panes_Growth_Is_The_One_In_Its_Style()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "Umbra.slnx"))) root = Path.GetDirectoryName(root)!;
+        string xaml = File.ReadAllText(Path.Combine(root, "src", "Umbra.Shell", "BarWindow.xaml"));
+
+        string growth = BarWindow.HoverPaneGrowth.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Contains($"To=\"{growth}\"", xaml);
     }
 }
