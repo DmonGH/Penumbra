@@ -184,10 +184,10 @@ Tier 3 remains the only element permitted saturated colour at rest, and only whe
 
 ### 3.4 Transitions
 
-- **Attack** (dimmer → brighter): 120 ms, ease-out.
-- **Release** (brighter → dimmer): 400 ms, ease-in. Slower so the bar does not flicker during transient pointer passes.
+- **Attack** (dimmer → brighter): 80 ms, ease-out. 120 ms until 0.8.
+- **Release** (brighter → dimmer): 250 ms, ease-in. 400 ms until 0.8. Slower so the bar does not flicker during transient pointer passes.
 - **Proximity ramp:** Tier 0 → Tier 1 interpolates continuously over the 120 px → 40 px band rather than snapping. Interpolate in **linear light**, not in sRGB values, or the ramp will look wrong and spend more time bright than intended.
-- **Dwell guard:** do not promote to Tier 2 until the pointer has been inside 40 px for 60 ms. Prevents full illumination from mouse travel that merely crosses the bar.
+- **Dwell guard:** do not promote to Tier 2 until the pointer has been inside 40 px for 30 ms (60 ms until 0.8). Prevents full illumination from mouse travel that merely crosses the bar.
 
 ---
 

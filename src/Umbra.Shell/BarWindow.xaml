@@ -627,7 +627,7 @@
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="HoverChip"
                                                          Storyboard.TargetProperty="Opacity"
-                                                         To="1" Duration="0:0:0.12">
+                                                         To="1" Duration="0:0:0.08">
                                             <DoubleAnimation.EasingFunction>
                                                 <QuadraticEase EasingMode="EaseOut" />
                                             </DoubleAnimation.EasingFunction>
@@ -640,7 +640,7 @@
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="HoverChip"
                                                          Storyboard.TargetProperty="Opacity"
-                                                         To="0" Duration="0:0:0.4">
+                                                         To="0" Duration="0:0:0.25">
                                             <DoubleAnimation.EasingFunction>
                                                 <QuadraticEase EasingMode="EaseIn" />
                                             </DoubleAnimation.EasingFunction>
@@ -665,8 +665,8 @@
 
                             It costs light only while the pointer is on the bar, which is Tier 2 at
                             ~0.1% duty (§3.2), and #1F1F1A is L = 1.2% — about a thousandth of the
-                            wear of a white hover. The fade timings are §3.4's: 120 ms attack so it
-                            feels immediate, 400 ms release so crossing the row does not strobe.
+                            wear of a white hover. The fade timings are §3.4's: 80 ms attack so it
+                            feels immediate, 250 ms release so crossing the row does not strobe.
                         -->
                         <Rectangle x:Name="HoverChip"
                                    RadiusX="5" RadiusY="5"

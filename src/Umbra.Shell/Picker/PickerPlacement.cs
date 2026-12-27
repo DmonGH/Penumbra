@@ -55,6 +55,15 @@ internal static class PickerPlacement
             Keep(top, size.Height, work.Top, work.Bottom));
     }
 
+    /// <summary>A place <paramref name="by"/> nearer the bar, for the preview to slide out from.</summary>
+    public static Point TowardsBar(BarEdge edge, Point at, double by) => edge switch
+    {
+        BarEdge.Left => new Point(at.X - by, at.Y),
+        BarEdge.Right => new Point(at.X + by, at.Y),
+        BarEdge.Top => new Point(at.X, at.Y - by),
+        _ => new Point(at.X, at.Y + by),
+    };
+
     /// <summary>Holds a span inside the work area; one too long for it starts at its near edge.</summary>
     private static double Keep(double at, double length, double from, double to) =>
         Math.Clamp(at, from + Margin, Math.Max(from + Margin, to - length - Margin));

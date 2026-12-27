@@ -13,23 +13,28 @@ namespace Umbra.Core.Tiers;
 /// <para>
 /// The level is continuous in 0..2 because Tier 0 → Tier 1 ramps rather than snaps. Tier 2 is a
 /// step, gated by the dwell guard: it does not promote until the pointer has been inside the
-/// engaged band for 60 ms, which stops mouse travel that merely crosses the bar from lighting it
+/// engaged band for 30 ms, which stops mouse travel that merely crosses the bar from lighting it
 /// fully.
 /// </para>
 /// </remarks>
 public sealed class TierController
 {
-    /// <summary>Attack time, 120 ms — one tier step, dimmer to brighter (§3.4).</summary>
-    public const double AttackSeconds = 0.120;
+    /// <summary>Attack time, 80 ms — one tier step, dimmer to brighter (§3.4).</summary>
+    /// <remarks>
+    /// 120 ms until 0.8, with a 400 ms release and a 60 ms dwell. From rest that was 300 ms to full
+    /// light, and users called it slow; it is 190 ms now, and 110 ms from Tier 1, where a pointer
+    /// on its way to the bar usually already is.
+    /// </remarks>
+    public const double AttackSeconds = 0.080;
 
     /// <summary>
-    /// Release time, 400 ms — one tier step, brighter to dimmer. Deliberately slower than the
+    /// Release time, 250 ms — one tier step, brighter to dimmer. Deliberately slower than the
     /// attack so the bar does not flicker during transient pointer passes.
     /// </summary>
-    public const double ReleaseSeconds = 0.400;
+    public const double ReleaseSeconds = 0.250;
 
-    /// <summary>Dwell required inside the engaged band before Tier 2 promotes, 60 ms.</summary>
-    public const double DwellSeconds = 0.060;
+    /// <summary>Dwell required inside the engaged band before Tier 2 promotes, 30 ms.</summary>
+    public const double DwellSeconds = 0.030;
 
     private double _dwell;
 

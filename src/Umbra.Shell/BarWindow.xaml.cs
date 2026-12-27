@@ -432,7 +432,7 @@ internal partial class BarWindow : AppBarWindow
     /// that deliberately pointing at an icon feels answered rather than delayed. The Windows
     /// taskbar sits in the same region.
     /// </remarks>
-    private const int HoverPreviewDelayMilliseconds = 450;
+    private const int HoverPreviewDelayMilliseconds = 300;
 
     /// <summary>
     /// How often a held-back switch is reconsidered while the pointer crosses another icon on its
@@ -2389,7 +2389,7 @@ internal partial class BarWindow : AppBarWindow
     /// <remarks>
     /// One flag for both reasons, because both want the same treatment. The glyph used to switch
     /// colour outright, which reads as a glitch rather than a response — the blue is now a second
-    /// set of squares cross-fading over the grey, at §3.4's 120 ms attack and a shorter release
+    /// set of squares cross-fading over the grey, at §3.4's old 120 ms attack and a shorter release
     /// than the tier ramp uses, because a pointer leaving the Start button is unambiguous in a way
     /// that a pointer drifting near the bar is not.
     /// </remarks>
@@ -3923,6 +3923,8 @@ internal partial class BarWindow : AppBarWindow
         if (!slot.IsRunning) return;
         if (_dragging) return;
 
+        bool replacing = _picker is not null;
+
         if (_picker is not null)
         {
             if (AppIdentity.Same(_picker.SlotKey, slot.Key)) return;
@@ -3959,7 +3961,7 @@ internal partial class BarWindow : AppBarWindow
             $"picker open: {slot.Key} | {slot.Windows.Count} windows | " +
             $"anchor {anchor.Left:F1},{anchor.Top:F1} {anchor.Width:F0}x{anchor.Height:F0} DIP"));
 
-        WindowPicker picker = new(slot, anchor, bar, InDip(work), Metrics.Edge, scale);
+        WindowPicker picker = new(slot, anchor, bar, InDip(work), Metrics.Edge, scale, animate: !replacing);
         // Only forget the picker if it is still the current one. A replaced picker that reports
         // its own dismissal late must not take its successor's reference with it — that is the
         // orphaning that left two previews on screen.
