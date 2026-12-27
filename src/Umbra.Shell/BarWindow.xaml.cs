@@ -2502,7 +2502,12 @@ internal partial class BarWindow : AppBarWindow
         if (!_startMenu.IsOpen) RecheckSameAppHold();
         if (_concededTo is null) return;
 
-        switch (_surfacing.Tick(_startMenu.IsOpen, PressedOffTheBar()))
+        // Windows opens Start in the bottom-left corner, over a left bar and nothing else of ours.
+        switch (_surfacing.Tick(
+            _startMenu.IsOpen, PressedOffTheBar(),
+            startCoversBar: Metrics.Edge == CoreBarEdge.Left,
+            pointerOnBar: _proximity.Distance <= 0.0,
+            now: TimeSpan.FromMilliseconds(Environment.TickCount64)))
         {
             case SurfacingChange.Raise:
                 BringUpLog.Write($"start opened over fullscreen '{_concededTo.title}': raising the bar");
