@@ -29,6 +29,13 @@ internal enum SurfacingChange
 /// menu the user was opening with it. Reported as "it simply disappears after any click on it".
 /// </para>
 /// <para>
+/// <b>On a left bar Start opens on top of the bar</b>, because Windows opens it in the bottom-left
+/// corner and nothing of ours can be drawn over it. The bar came up under it and went away with it,
+/// so its icons could never be reached over a game. There, Start closing uncovers the bar instead:
+/// it stays for <see cref="Uncovered"/>, and for as long as the pointer is on it. A press elsewhere
+/// ends it, and so does Win twice more, so a keyboard alone can always send it away.
+/// </para>
+/// <para>
 /// Pure, so the rule can be asserted without a fullscreen window. The bar reports presses on
 /// itself as they happen (<see cref="BarPressed"/>), because a press there is routed to it and
 /// can be shorter than a tick; presses elsewhere are only seen by polling, so they arrive with the
@@ -39,6 +46,20 @@ internal sealed class FullScreenSurfacing
 {
     /// <summary>Whether the bar was pressed while up, and so stays until a press elsewhere.</summary>
     private bool _held;
+
+    /// <summary>How long an uncovered bar stays up without the pointer on it.</summary>
+    /// <remarks>Long enough to reach the bar from the middle of a large screen; a Win pressed by
+    /// accident in a game and pressed again costs this much of a strip at the screen's edge.</remarks>
+    internal static readonly TimeSpan Uncovered = TimeSpan.FromSeconds(4);
+
+    /// <summary>When an uncovered bar goes away, or null when it is not up on that account.</summary>
+    private TimeSpan? _uncoveredUntil;
+
+    /// <summary>Whether Start was open on the previous tick.</summary>
+    private bool _startWasOpen;
+
+    /// <summary>Whether this opening of Start ends without uncovering the bar.</summary>
+    private bool _noUncover;
 
     /// <summary>Whether the bar is currently up over the fullscreen application.</summary>
     public bool Raised { get; private set; }
@@ -56,11 +77,32 @@ internal sealed class FullScreenSurfacing
     /// Whether a press began since the last tick on something that is neither the bar, one of its
     /// panels, nor a surface the bar opened.
     /// </param>
-    public SurfacingChange Tick(bool startOpen, bool pressedElsewhere)
+    /// <param name="startCoversBar">Whether Start opens on top of this bar.</param>
+    /// <param name="pointerOnBar">Whether the pointer is on the bar or one of its panels.</param>
+    /// <param name="now">A monotonic clock.</param>
+    public SurfacingChange Tick(
+        bool startOpen, bool pressedElsewhere,
+        bool startCoversBar = false, bool pointerOnBar = false, TimeSpan now = default)
     {
-        if (pressedElsewhere) _held = false;
+        // Opened while the bar was already uncovered: the user has seen the bar and is on the way out.
+        if (startOpen && !_startWasOpen) _noUncover = _uncoveredUntil is not null;
 
-        bool raise = startOpen || _held;
+        if (pressedElsewhere)
+        {
+            // In Start or on the game: they went somewhere else, and the bar is not what they want.
+            _held = false;
+            _uncoveredUntil = null;
+            _noUncover = true;
+        }
+
+        if (startOpen) _uncoveredUntil = null;
+        else if (_startWasOpen && Raised && startCoversBar && !_noUncover) _uncoveredUntil = now + Uncovered;
+        else if (_uncoveredUntil is not null && pointerOnBar) _uncoveredUntil = now + Uncovered;
+        else if (_uncoveredUntil <= now) _uncoveredUntil = null;
+
+        _startWasOpen = startOpen;
+
+        bool raise = startOpen || _held || _uncoveredUntil is not null;
         if (raise == Raised) return SurfacingChange.None;
 
         Raised = raise;
@@ -72,5 +114,8 @@ internal sealed class FullScreenSurfacing
     {
         Raised = false;
         _held = false;
+        _uncoveredUntil = null;
+        _startWasOpen = false;
+        _noUncover = false;
     }
 }

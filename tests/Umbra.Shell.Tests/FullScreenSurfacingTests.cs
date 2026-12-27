@@ -88,6 +88,97 @@ public class FullScreenSurfacingTests
         Assert.Equal(SurfacingChange.Lower, Tick(startOpen: false));
     }
 
+    /// <summary>A tick on a left bar, which Start opens on top of.</summary>
+    private SurfacingChange Left(double seconds, bool startOpen, bool pressedElsewhere = false, bool pointerOnBar = false) =>
+        _surfacing.Tick(startOpen, pressedElsewhere, startCoversBar: true, pointerOnBar, TimeSpan.FromSeconds(seconds));
+
+    // The report: Start opens over a left bar, so the bar was up only while it could not be seen.
+    [Fact]
+    public void Start_Closing_Uncovers_A_Left_Bar_For_A_While()
+    {
+        Assert.Equal(SurfacingChange.Raise, Left(0, startOpen: true));
+        Assert.Equal(SurfacingChange.None, Left(1, startOpen: false));
+        Assert.Equal(SurfacingChange.None, Left(4.9, startOpen: false));
+        Assert.Equal(SurfacingChange.Lower, Left(5, startOpen: false));
+        Assert.Equal(SurfacingChange.None, Left(9, startOpen: false));
+    }
+
+    [Fact]
+    public void An_Uncovered_Bar_Stays_While_The_Pointer_Is_On_It()
+    {
+        Left(0, startOpen: true);
+        Left(1, startOpen: false);
+
+        for (double t = 2; t < 30; t++)
+            Assert.Equal(SurfacingChange.None, Left(t, startOpen: false, pointerOnBar: true));
+
+        Assert.Equal(SurfacingChange.None, Left(32, startOpen: false));
+        Assert.Equal(SurfacingChange.Lower, Left(33, startOpen: false));
+    }
+
+    [Fact]
+    public void A_Press_On_The_Game_Sends_An_Uncovered_Bar_Away_At_Once()
+    {
+        Left(0, startOpen: true);
+        Left(1, startOpen: false);
+
+        Assert.Equal(SurfacingChange.Lower, Left(1.1, startOpen: false, pressedElsewhere: true));
+    }
+
+    // Clicking the game, or an application in Start, closes Start too. That is not asking for the bar.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Start_Closed_By_A_Press_Elsewhere_Uncovers_Nothing(bool pressSeenBeforeStartCloses)
+    {
+        Left(0, startOpen: true);
+        if (pressSeenBeforeStartCloses)
+        {
+            Assert.Equal(SurfacingChange.None, Left(1, startOpen: true, pressedElsewhere: true));
+            Assert.Equal(SurfacingChange.Lower, Left(1.1, startOpen: false));
+        }
+        else
+        {
+            Assert.Equal(SurfacingChange.Lower, Left(1, startOpen: false, pressedElsewhere: true));
+        }
+    }
+
+    [Fact]
+    public void Win_Twice_More_Sends_An_Uncovered_Bar_Away()
+    {
+        Left(0, startOpen: true);
+        Left(1, startOpen: false);
+
+        Assert.Equal(SurfacingChange.None, Left(2, startOpen: true));
+        Assert.Equal(SurfacingChange.Lower, Left(3, startOpen: false));
+
+        // And the next time starts afresh.
+        Assert.Equal(SurfacingChange.Raise, Left(10, startOpen: true));
+        Assert.Equal(SurfacingChange.None, Left(11, startOpen: false));
+    }
+
+    [Fact]
+    public void Pressing_An_Uncovered_Bar_Holds_It()
+    {
+        Left(0, startOpen: true);
+        Left(1, startOpen: false);
+        _surfacing.BarPressed();
+
+        Assert.Equal(SurfacingChange.None, Left(60, startOpen: false));
+        Assert.Equal(SurfacingChange.Lower, Left(61, startOpen: false, pressedElsewhere: true));
+    }
+
+    [Fact]
+    public void Reset_Drops_An_Uncovered_Bar()
+    {
+        Left(0, startOpen: true);
+        Left(1, startOpen: false);
+        _surfacing.Reset();
+
+        Assert.Equal(SurfacingChange.None, Left(1.1, startOpen: false));
+        Assert.False(_surfacing.Raised);
+    }
+
     [Fact]
     public void Reset_Drops_The_Hold()
     {
