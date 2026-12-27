@@ -418,9 +418,10 @@
                     Margin="{Binding StartGlyphMargin}">
 
                 <!--
-                    Press feedback, plus the drift offset. The scale and rotation are animated from
-                    code on click; the translate carries the same drift every other element gets,
-                    bound through rather than shared, because a TransformGroup child cannot be the
+                    Press feedback, plus the drift offset. The scale is animated from code on
+                    click, as every other control's is; it used to tilt as well, and looked like a
+                    different bar's button. The translate carries the same drift every other
+                    element gets, bound through rather than shared, because a TransformGroup child cannot be the
                     shared transform instance itself. The first scale is the dormant shrink, kept
                     apart from StartScale because the press animation owns that one outright.
                 -->
@@ -429,7 +430,6 @@
                         <ScaleTransform CenterX="12" CenterY="12"
                                         ScaleX="{Binding StartGlyphScale}" ScaleY="{Binding StartGlyphScale}" />
                         <ScaleTransform x:Name="StartScale" CenterX="12" CenterY="12" />
-                        <RotateTransform x:Name="StartRotate" CenterX="12" CenterY="12" />
                         <TranslateTransform X="{Binding ContentOffset.X}" Y="{Binding ContentOffset.Y}" />
                     </TransformGroup>
                 </Canvas.RenderTransform>

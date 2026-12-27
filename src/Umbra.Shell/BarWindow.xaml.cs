@@ -2584,7 +2584,7 @@ internal partial class BarWindow : AppBarWindow
         // answer the click. Sending the toggle here as well is what used to reopen it.
         if (!_startPress.Released())
         {
-            PlayStartPress();
+            PlayPress(StartScale);
             e.Handled = true;
             return;
         }
@@ -2597,7 +2597,7 @@ internal partial class BarWindow : AppBarWindow
         _startPressedAt = opening ? DateTime.UtcNow : DateTime.MinValue;
         StartActive = opening;
 
-        PlayStartPress();
+        PlayPress(StartScale);
         ManagedShell.Common.Helpers.ShellHelper.ShowStartMenu();
         e.Handled = true;
     }
@@ -2618,13 +2618,12 @@ internal partial class BarWindow : AppBarWindow
     /// </para>
     /// </remarks>
     /// <summary>
-    /// Press feedback for the small controls at the trailing end of the bar.
+    /// Press feedback for Start and the small controls at the trailing end of the bar.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The same dip and spring the Start button and the application icons already play, at a
-    /// smaller amplitude because these are smaller things: a 22% squash reads as a stumble on a
-    /// 20 px glyph.
+    /// The same dip and spring the application icons play, slightly shallower because these are
+    /// smaller things. Start had its own until 0.8, deeper and with a 14 degree tilt.
     /// </para>
     /// <para>
     /// <b>It costs nothing in wear terms</b>, which is the question any animation on this bar has
@@ -2655,37 +2654,6 @@ internal partial class BarWindow : AppBarWindow
 
         scale.BeginAnimation(ScaleTransform.ScaleXProperty, Squash());
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, Squash());
-    }
-
-    private void PlayStartPress()
-    {
-        if (!SystemParameters.ClientAreaAnimation) return;
-
-        // Ease out on the way down so it responds instantly, and a slight overshoot on the way back
-        // so it springs rather than merely returning.
-        QuadraticEase down = new() { EasingMode = EasingMode.EaseOut };
-        BackEase back = new() { EasingMode = EasingMode.EaseOut, Amplitude = 0.7 };
-
-        DoubleAnimationUsingKeyFrames Squash() => new()
-        {
-            KeyFrames =
-            {
-                new EasingDoubleKeyFrame(0.78, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90)), down),
-                new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(320)), back),
-            },
-        };
-
-        StartScale.BeginAnimation(ScaleTransform.ScaleXProperty, Squash());
-        StartScale.BeginAnimation(ScaleTransform.ScaleYProperty, Squash());
-
-        StartRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimationUsingKeyFrames
-        {
-            KeyFrames =
-            {
-                new EasingDoubleKeyFrame(-14.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90)), down),
-                new EasingDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(320)), back),
-            },
-        });
     }
 
     /// <summary>Win+X, the same way.</summary>
