@@ -138,6 +138,7 @@ internal sealed class TaskbarModel : IDisposable
         RelocatePackagedPins();
         AdoptMovedApplications(running.Keys);
         AdoptRunningIdentities(running);
+        AdoptShortcutTargets(running.Keys);
         RemoveUninstalledPins(running);
         NamePackagedPins();
 
@@ -345,11 +346,16 @@ internal sealed class TaskbarModel : IDisposable
         {
             // An Apps-folder path is never a file, and its application never moves: it is keyed by
             // an app user model ID, which carries no version directory.
-            if (pin.IsPackaged || PathStillExists(pin.Path)) continue;
+            if (pin.IsPackaged) continue;
+
+            // Squirrel can leave the old version on disk, so its file being there is not proof that
+            // the pin is current. Not while the old version is itself still running.
+            bool exists = PathStillExists(pin.Path);
+            if (exists && live.Any(k => AppIdentity.Same(k, pin.Key))) continue;
 
             foreach (string key in live)
             {
-                if (!AppIdentity.IsSameApplicationMoved(pin.Path, key)) continue;
+                if (exists ? !SquirrelApp.IsNewer(pin.Path, key) : !AppIdentity.IsSameApplicationMoved(pin.Path, key)) continue;
 
                 if (_pins.Rekey(pin.Key, key)) _order.Rename(pin.Key, key);
                 break;
@@ -380,6 +386,43 @@ internal sealed class TaskbarModel : IDisposable
 
             if (_pins.Rekey(pin.Key, key, pin.Path)) _order.Rename(pin.Key, key);
         }
+    }
+
+    /// <summary>
+    /// Re-keys shortcut pins whose application runs under its executable's path instead of the ID
+    /// its shortcut declares. See <see cref="AppIdentity.ShortcutRunningAs"/>.
+    /// </summary>
+    /// <remarks>The shortcut stays the pin's path: it is what carries the arguments.</remarks>
+    private void AdoptShortcutTargets(IEnumerable<string> runningKeys)
+    {
+        List<PinnedApp> pins = [.. _pins.Pins];
+        if (!pins.Any(p => p.IsShortcut)) return;
+
+        List<string> running = [.. runningKeys];
+
+        foreach (PinnedApp pin in pins.Where(p => p.IsShortcut))
+        {
+            IEnumerable<string?> others = pins
+                .Where(p => !ReferenceEquals(p, pin))
+                .SelectMany(p => new[] { p.Key, p.IsShortcut ? TargetOf(p.Path) : p.Path });
+
+            if (AppIdentity.ShortcutRunningAs(pin.Key, TargetOf(pin.Path), running, others) is not { } key) continue;
+            if (_pins.Rekey(pin.Key, key, pin.Path)) _order.Rename(pin.Key, key);
+        }
+    }
+
+    // Umbra's own copies, which never change, and this is asked on every window event.
+    private readonly Dictionary<string, string?> _shortcutTargets = new(StringComparer.OrdinalIgnoreCase);
+
+    private string? TargetOf(string shortcut)
+    {
+        if (!_shortcutTargets.TryGetValue(shortcut, out string? target))
+        {
+            target = ShortcutResolver.TargetOf(shortcut);
+            if (target is not null) _shortcutTargets[shortcut] = target;
+        }
+
+        return target;
     }
 
     /// <summary>

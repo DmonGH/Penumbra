@@ -429,6 +429,23 @@ internal sealed class TaskbarSlot : INotifyPropertyChanged
         appId ??= _packages.AppIdFor(executable);
         if (appId is not null) candidates.Add(ShellIconSource.ForAppId(appId));
 
+        // A shortcut pin with nothing running: the icon its shortcut declares, which is how a
+        // Chrome profile's pin gets the profile's badge rather than Chrome's, then what it starts,
+        // then whatever the shell draws for the shortcut itself (File Explorer's starts no file).
+        if (PinnedApp.IsShortcutPath(executable))
+        {
+            if (ShortcutResolver.ReadFile(executable!) is { } own)
+            {
+                IconCandidate declared = ShellIconSource.Parse(own.IconPath);
+
+                if (!string.IsNullOrWhiteSpace(declared.Path)) candidates.Add(declared);
+                if (!string.IsNullOrWhiteSpace(own.Target)) candidates.Add(new IconCandidate(own.Target));
+            }
+
+            candidates.Add(new IconCandidate(executable!));
+            return candidates;
+        }
+
         // Then the executable a live window is actually running from: it beats a shortcut of the
         // same name that happens to point somewhere else.
         if (UsableIconSource(executable)) candidates.Add(new IconCandidate(executable!));
@@ -478,7 +495,8 @@ internal sealed class TaskbarSlot : INotifyPropertyChanged
             // Terminal): it has no shortcut of its own, and the caller activates its process's ID.
             if (Pin is null && PackagedProcessId is not null) return null;
 
-            if (PathIsUsable(Pin?.Path)) return (Pin!.Path, string.Empty);
+            // The newest version where Squirrel left an older one on disk beside it.
+            if (PathIsUsable(Pin?.Path)) return (SquirrelApp.NewerThan(Pin!.Path) ?? Pin.Path, string.Empty);
 
             // A packaged application that updated while closed: the same executable in the
             // installed version. Packaged applications have no Start Menu shortcut to fall back

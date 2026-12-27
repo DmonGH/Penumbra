@@ -58,7 +58,22 @@ internal static class ShellLinkInterop
     /// the first spelling gives Firefox its task names and Edge a column of blanks.
     /// <c>PropVariantToStringAlloc</c> asks for the string rather than for a representation.
     /// </remarks>
-    public static string Title(object link)
+    public static string Title(object link) => StringProperty(link, TitleKey);
+
+    /// <summary>
+    /// <c>System.AppUserModel.ID</c> — the taskbar identity a shortcut gives what it starts. A
+    /// Chrome profile's or web app's shortcut is told apart from the browser's by this alone.
+    /// </summary>
+    public static PropertyKey AppUserModelIdKey = new()
+    {
+        FormatId = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"),
+        PropertyId = 5,
+    };
+
+    /// <summary>A loaded link's <c>System.AppUserModel.ID</c>, or empty when it sets none.</summary>
+    public static string AppUserModelId(object link) => StringProperty(link, AppUserModelIdKey);
+
+    private static string StringProperty(object link, PropertyKey key)
     {
         if (link is not IPropertyStore store) return string.Empty;
 
@@ -72,7 +87,7 @@ internal static class ShellLinkInterop
             // and an uninitialised one would be read as whatever type its bytes happened to spell.
             for (int i = 0; i < 24; i++) Marshal.WriteByte(variant, i, 0);
 
-            store.GetValue(ref TitleKey, variant);
+            store.GetValue(ref key, variant);
             PropVariantToStringAlloc(variant, out string title);
 
             return title ?? string.Empty;

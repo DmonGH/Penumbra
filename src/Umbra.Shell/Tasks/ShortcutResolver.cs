@@ -162,6 +162,29 @@ internal sealed class ShortcutResolver
         return found;
     }
 
+    /// <summary>
+    /// What a shortcut file starts: its target path, empty when it points at something that is not
+    /// a file (File Explorer's points at the shell), null when it cannot be read.
+    /// </summary>
+    internal static string? TargetOf(string file)
+    {
+        try
+        {
+            object? link = ShellLinkInterop.Create();
+            if (link is null) return null;
+
+            ((ShellLinkInterop.IPersistFile)link).Load(file, 0);
+            return ShellLinkInterop.Describe(link).Path;
+        }
+        catch (Exception e) when (e is COMException or InvalidCastException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A shortcut file's target, arguments and icon, or null when it starts no file.</summary>
+    internal static AppShortcut? ReadFile(string file) => Read(file);
+
     private static AppShortcut? Read(string file)
     {
         try

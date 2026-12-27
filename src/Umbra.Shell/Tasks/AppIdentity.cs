@@ -80,6 +80,28 @@ internal static class AppIdentity
     }
 
     /// <summary>
+    /// The key a shortcut pin should take when its application runs under its executable rather
+    /// than under the ID the shortcut declares, or null to leave it.
+    /// </summary>
+    /// <param name="key">The pin's key.</param>
+    /// <param name="target">What the pin's shortcut starts.</param>
+    /// <param name="running">Every running window's identity.</param>
+    /// <param name="others">The keys and shortcut targets of every other pin.</param>
+    /// <remarks>
+    /// An application can set its ID for its whole process, which no other process can read, so its
+    /// window reaches us with a path and the pin beside it with an ID. Refused when another pin
+    /// has the same target: which of the two the window belongs to cannot be told.
+    /// </remarks>
+    public static string? ShortcutRunningAs(
+        string key, string? target, IReadOnlyCollection<string> running, IEnumerable<string?> others)
+    {
+        if (string.IsNullOrWhiteSpace(target) || Same(key, target)) return null;
+        if (running.Any(r => Same(r, key)) || !running.Any(r => Same(r, target))) return null;
+
+        return others.Any(o => Same(o, target)) ? null : target;
+    }
+
+    /// <summary>
     /// Whether a dead path and a live one are the same application, moved.
     /// </summary>
     /// <remarks>
