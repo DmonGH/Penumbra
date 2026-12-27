@@ -324,6 +324,9 @@ internal partial class BarWindow : AppBarWindow
 
     private readonly DispatcherTimer _clock;
     private readonly StartMenuWatcher _startMenu = new();
+
+    /// <summary>What the press half of a click on Start did, for its release half.</summary>
+    private readonly StartPress _startPress = new();
     private readonly KeyboardLayoutWatcher _language = new();
     private readonly NetworkWatcher _network = new();
     private readonly TaskbarModel _tasks;
@@ -1482,6 +1485,7 @@ internal partial class BarWindow : AppBarWindow
 
         PlayPress(SystemClusterScale);
         ClearPanelsFor(BarPanel.None);
+        DismissStartMenu();   // Not what this toggles; see OnClockClick.
         ManagedShell.Common.Helpers.ShellHelper.ShowActionCenter();
     }
 
@@ -1589,6 +1593,10 @@ internal partial class BarWindow : AppBarWindow
 
         PlayPress(ClockScale);
         ClearPanelsFor(BarPanel.None);
+
+        // Start is not what this click toggles, so closing it first undoes nothing, and leaving it
+        // put the two panels up side by side.
+        DismissStartMenu();
         ManagedShell.Common.Helpers.ShellHelper.ShowNotificationCenter();
     }
 
@@ -2519,6 +2527,15 @@ internal partial class BarWindow : AppBarWindow
     /// </remarks>
     private void OnStartClick(object sender, MouseButtonEventArgs e)
     {
+        // The press already closed an open menu (OnBarPressed), so there is nothing left to do but
+        // answer the click. Sending the toggle here as well is what used to reopen it.
+        if (!_startPress.Released())
+        {
+            PlayStartPress();
+            e.Handled = true;
+            return;
+        }
+
         // Clicking Start toggles: if the menu is already open this press closes it, and the colour
         // must go with it. Granting the press grace here would hold the glyph blue for another
         // 450 ms after the menu had gone, which reads as lag.
@@ -2793,12 +2810,14 @@ internal partial class BarWindow : AppBarWindow
     /// Z-order fight. The glyph colour is reset here because the watcher does not own it: leaving
     /// it would hold the Start button in the accent colour with no menu behind it.
     /// </remarks>
-    private void DismissStartMenu()
+    /// <returns>True when there was a menu to close.</returns>
+    private bool DismissStartMenu()
     {
-        if (!_startMenu.Dismiss()) return;
+        if (!_startMenu.Dismiss()) return false;
 
         StartActive = false;
         _startPressedAt = DateTime.MinValue;
+        return true;
     }
 
     /// <summary>
@@ -3044,10 +3063,12 @@ internal partial class BarWindow : AppBarWindow
     /// that one preview can be drawn underneath an open Start menu.
     /// </para>
     /// </remarks>
-    private void DismissWindowsSurfaces()
+    /// <returns>True when the Start menu was open and has been closed.</returns>
+    private bool DismissWindowsSurfaces()
     {
-        DismissStartMenu();
+        bool closedStart = DismissStartMenu();
         _shellSurfaces.Dismiss();
+        return closedStart;
     }
 
     private readonly ShellSurfaceWatcher _shellSurfaces = new();
@@ -3091,6 +3112,10 @@ internal partial class BarWindow : AppBarWindow
         // stays up until a press lands off it.
         _surfacing.BarPressed();
 
+        // Until something below closes the Start menu, this press has not. Said up front because
+        // two of the ways out of this method leave before that.
+        _startPress.Pressed(onStart: false, closedTheMenu: false);
+
         // Clicking a control that raises its own panel is that control's business.
         if (OwnsShellDismissal(e.OriginalSource as DependencyObject)) return;
 
@@ -3111,7 +3136,9 @@ internal partial class BarWindow : AppBarWindow
         // pointer sitting anywhere on the bar kept it open indefinitely, and the user had to
         // click off the bar entirely — which is exactly what was described.
         ClearPanelsFor(BarPanel.None);
-        DismissWindowsSurfaces();
+        bool closedStart = DismissWindowsSurfaces();
+
+        _startPress.Pressed(StartButton.IsMouseOver, closedStart);
     }
 
     /// <summary>Whether a press landed on a control that raises a shell surface itself.</summary>
