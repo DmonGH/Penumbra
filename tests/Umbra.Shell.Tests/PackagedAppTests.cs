@@ -77,8 +77,13 @@ public sealed class PackagedAppTests
     {
         // The real call, against whichever packaged process is running. Skipped in effect when
         // none is, which a CI machine may be; the laptop always has one (Start's own host).
+        // This session's only: with another user signed in there is one of theirs too, which
+        // refuses to be opened, and the list does not say which comes first.
+        using System.Diagnostics.Process self = System.Diagnostics.Process.GetCurrentProcess();
         foreach (System.Diagnostics.Process process in System.Diagnostics.Process.GetProcessesByName("StartMenuExperienceHost"))
         {
+            if (process.SessionId != self.SessionId) continue;
+
             string? id = ProcessAppId.ForProcess((uint)process.Id);
 
             Assert.NotNull(id);
