@@ -470,7 +470,9 @@ internal partial class SettingsWindow : Window
 
     private void PopulateAlignments()
     {
-        AlignmentBox.Items.Add(new Choice("Left / bottom of the bar", Alignment.Start));
+        // One setting for every edge, so each entry says what it means on a side bar too.
+        AlignmentBox.Items.Add(new Choice("Left, or bottom of a side bar", Alignment.Start));
+        AlignmentBox.Items.Add(new Choice("Left, or top of a side bar", Alignment.Top));
         AlignmentBox.Items.Add(new Choice("Centred", Alignment.Center));
 
         AlignmentBox.SelectedIndex = Math.Max(0, IndexOf(AlignmentBox, _working.Alignment));
