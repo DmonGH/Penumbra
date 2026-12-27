@@ -46,20 +46,38 @@ public class FocusedIndicatorTests
         Assert.NotEqual(Accent, Draw(1.5, active: true));
     }
 
-    /// <summary>The user may pick black. The line must not vanish or fall below its neighbours.</summary>
+    /// <summary>Whatever the user picks, black included, the line outshines its neighbours.</summary>
     [Theory]
-    [InlineData(0x00, 0x00, 0x00)]
-    [InlineData(0x20, 0x20, 0x60)]
-    public void An_Accent_Too_Dark_To_See_Leaves_The_Line_Grey(byte r, byte g, byte b) =>
-        Assert.Equal(Draw(2.0, active: false), Draw(2.0, active: true, Color.FromRgb(r, g, b)));
+    [InlineData("#000000")]
+    [InlineData("#202060")]
+    [InlineData("#077089")]
+    [InlineData("#0000FF")]
+    [InlineData("#600000")]
+    public void A_Dark_Accent_Is_Brightened(string hex)
+    {
+        double light = Srgb.RelativeLuminance(IndicatorBrushConverter.Visible(Rgb.FromHex(hex)));
+
+        Assert.InRange(light, IndicatorBrushConverter.MinimumLuminance - 0.005, TierPalette.Tier2LuminanceCap);
+    }
+
+    /// <summary>Still the user's colour: the channels keep their order.</summary>
+    [Fact]
+    public void A_Brightened_Accent_Keeps_Its_Hue()
+    {
+        Rgb teal = IndicatorBrushConverter.Visible(Rgb.FromHex("#077089"));
+        Assert.True(teal.B > teal.G && teal.G > teal.R + 100, $"{teal}");
+
+        Rgb blue = IndicatorBrushConverter.Visible(Rgb.FromHex("#0000FF"));
+        Assert.True(blue.B > blue.R + 50 && blue.R == blue.G, $"{blue}");
+    }
 
     [Fact]
-    public void Every_Theme_Has_An_Accent_That_Shows()
+    public void Every_Themes_Accent_Is_Drawn_As_It_Is()
     {
         foreach (ThemePreset theme in UmbraTheme.Presets)
         {
             Rgb drawn = Srgb.CapLuminance(Rgb.FromHex(theme.Colours.BarAccent), TierPalette.Tier2LuminanceCap);
-            Assert.True(IndicatorBrushConverter.Shows(Color.FromRgb(drawn.R, drawn.G, drawn.B)), theme.Name);
+            Assert.True(drawn == IndicatorBrushConverter.Visible(drawn), theme.Name);
         }
     }
 
