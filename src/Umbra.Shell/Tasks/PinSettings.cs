@@ -23,6 +23,17 @@ internal sealed record PinnedApp(string Key, string Path, string Name)
     /// </summary>
     public bool IsPackaged =>
         Path.StartsWith(AppsFolderPrefix, StringComparison.OrdinalIgnoreCase) || PackagedAppNames.IsFrameHost(Path);
+
+    /// <summary>
+    /// Whether this pin launches a shortcut rather than an executable: one brought over from
+    /// Windows' taskbar that carries arguments or an identity of its own. See
+    /// <see cref="WindowsTaskbarPins"/>.
+    /// </summary>
+    public bool IsShortcut => IsShortcutPath(Path);
+
+    /// <summary>Whether a path is a shortcut file.</summary>
+    internal static bool IsShortcutPath(string? path) =>
+        path is not null && path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -195,6 +206,35 @@ internal sealed class PinSettings
         return key;
     }
 
+    /// <summary>
+    /// Adds pins brought over from Windows' taskbar to the end, in their order, leaving every pin
+    /// already here where it is.
+    /// </summary>
+    /// <returns>How many were added.</returns>
+    /// <remarks>
+    /// A pin counts as already here by its key or by its path, as in <see cref="PinExecutable"/>:
+    /// a pin made from a window under an app user model ID has a key that looks nothing like the
+    /// executable Windows' shortcut names. A shortcut copy whose pin is skipped is left on disk;
+    /// <see cref="WindowsTaskbarPins.ForgetUnusedShortcuts"/> tidies it at the next start, because
+    /// with a bar on every monitor another bar's list may be about to take it.
+    /// </remarks>
+    public int AddImported(IEnumerable<PinnedApp> pins)
+    {
+        int added = 0;
+
+        foreach (PinnedApp pin in pins)
+        {
+            if (IsPinned(pin.Key)) continue;
+            if (!pin.IsShortcut && _pins.Any(p => AppIdentity.Same(p.Path, pin.Path))) continue;
+
+            _pins.Add(pin);
+            added++;
+        }
+
+        if (added > 0) Save();
+        return added;
+    }
+
     private static string DisplayNameFor(string path)
     {
         try
@@ -238,6 +278,12 @@ internal sealed class PinSettings
         // Taking that would quietly stop the pin being packaged, and UpdatePackaged would never
         // look at it again.
         if (_pins[index].IsPackaged) return false;
+
+        // A shortcut pin's path is the shortcut, which is what carries its arguments: a Chrome
+        // profile's window runs chrome.exe, and taking that would turn the pin into a plain Chrome
+        // pin that opens the default profile. The shortcut does not go stale the way a versioned
+        // executable does; Windows points it at wherever the application is.
+        if (_pins[index].IsShortcut) return false;
 
         if (string.Equals(_pins[index].Path, path, StringComparison.OrdinalIgnoreCase)) return false;
 

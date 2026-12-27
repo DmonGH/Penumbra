@@ -639,6 +639,9 @@ internal partial class BarWindow : AppBarWindow
 
     private void OnRefreshTrayClick(object sender, RoutedEventArgs e) => TrayRefresh.Broadcast("menu");
 
+    private void OnImportWindowsPinsClick(object sender, RoutedEventArgs e) =>
+        ((App)Application.Current).ImportWindowsPins();
+
         private void OnHeatmapClick(object sender, RoutedEventArgs e)
     {
         if (_wear is null) return;

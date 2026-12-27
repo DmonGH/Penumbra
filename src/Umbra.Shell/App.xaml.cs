@@ -143,6 +143,11 @@ public partial class App : Application
         _devFaults = new DevFaults(Dispatcher);
 #endif
 
+        // Asked before anything here can write either file: a first launch brings the user's own
+        // taskbar over, and only a first launch, so nobody's layout is changed by an update.
+        bool firstSettings = !System.IO.File.Exists(UmbraSettings.DefaultPath);
+        bool firstPins = !System.IO.File.Exists(Tasks.PinSettings.DefaultPath);
+
         Settings = UmbraSettings.Load();
 
         // Beside the settings, because the single-file download has no files beside it.
@@ -169,6 +174,11 @@ public partial class App : Application
 
         if (_host.RecoveredFromUncleanExit)
             BringUpLog.Write("recovered Explorer taskbar state from a previous unclean exit");
+
+        // After the host, because the alignment Windows had is what the host recorded before it
+        // pointed Explorer at ours; read now, Explorer's says left whatever the user chose. Before
+        // any bar exists, so every bar of a per-monitor set loads the same pins and lays out once.
+        BringOverWindowsTaskbar(firstSettings, firstPins);
 
         // After the host, because the marker file it just wrote is what the guard acts on. Covers
         // every death no handler in this process can see: a kill, a native crash, FailFast, a
@@ -447,6 +457,73 @@ public partial class App : Application
         UmbraSettings onDisk = UmbraSettings.Load();
         onDisk.SettingsHintShown = true;
         onDisk.Save();
+    }
+
+    /// <summary>
+    /// On a first launch, starts the bar with the pins and the alignment the user had on Windows'
+    /// taskbar. Each only when its own file did not exist, so a user who emptied their pins keeps
+    /// them empty, and a user who chose an alignment keeps it. Tidies unused shortcut copies on
+    /// every start.
+    /// </summary>
+    private void BringOverWindowsTaskbar(bool firstSettings, bool firstPins)
+    {
+        if (firstPins)
+        {
+            IReadOnlyList<Tasks.PinnedApp> windows = Tasks.WindowsTaskbarPins.Import();
+            int added = new Tasks.PinSettings().AddImported(windows);
+            BringUpLog.Write($"first launch: brought over {added} pin(s) from Windows' taskbar");
+        }
+
+        if (firstSettings && _host is not null)
+        {
+            Alignment alignment = AlignmentFromWindows(_host.OriginalTaskbarAlignment);
+
+            // Read from disk and written back, as in MarkSettingsHintShown: Settings carries any
+            // command-line overrides, which must never land in the file.
+            UmbraSettings onDisk = UmbraSettings.Load();
+            onDisk.Alignment = alignment;
+            onDisk.Save();
+
+            Settings.Alignment = alignment;
+            _launchSettings.Alignment = alignment;
+
+            BringUpLog.Write($"first launch: Windows' taskbar was TaskbarAl={_host.OriginalTaskbarAlignment?.ToString() ?? "absent"}, so the row is {alignment}");
+        }
+
+        int forgotten = Tasks.WindowsTaskbarPins.ForgetUnusedShortcuts(new Tasks.PinSettings().Pins);
+        if (forgotten > 0) BringUpLog.Write($"pins: deleted {forgotten} unused shortcut copy(ies)");
+    }
+
+    /// <summary>
+    /// The row alignment matching Windows' <c>TaskbarAl</c>: 0 is left, anything else centred.
+    /// </summary>
+    /// <remarks>
+    /// <b>Absent is centred.</b> Windows 11 writes the value only once the user changes it, and its
+    /// default is the centred taskbar, so a missing value is the most common way of saying centre.
+    /// </remarks>
+    internal static Alignment AlignmentFromWindows(int? taskbarAl) =>
+        taskbarAl == 0 ? Alignment.Start : Alignment.Center;
+
+    /// <summary>
+    /// Brings Windows' taskbar pins over to every bar, adding those not already pinned to the end.
+    /// The bar menu's "Import pins from the Windows taskbar".
+    /// </summary>
+    /// <returns>How many pins the first bar gained.</returns>
+    internal int ImportWindowsPins()
+    {
+        IReadOnlyList<Tasks.PinnedApp> windows = Tasks.WindowsTaskbarPins.Import();
+
+        // Every bar keeps its own copy of the pin list, so every bar is given the same pins in the
+        // same order; the files they write are then identical.
+        int added = -1;
+        foreach (BarWindow bar in _bars)
+        {
+            int gained = bar.Pins.AddImported(windows);
+            if (added < 0) added = gained;
+        }
+
+        BringUpLog.Write($"menu: imported {Math.Max(added, 0)} of {windows.Count} pin(s) from Windows' taskbar");
+        return Math.Max(added, 0);
     }
 
     /// <summary>The live settings, shared with the settings window.</summary>

@@ -131,6 +131,12 @@ internal sealed class ShellHost : IDisposable
     public bool RecoveredFromUncleanExit => _explorerState.RecoveredFromUncleanExit;
 
     /// <summary>
+    /// Explorer's <c>TaskbarAl</c> as the user had it before Umbra pointed it at ours, or null when
+    /// it was absent. After a crash, what the earlier run recorded rather than what is set now.
+    /// </summary>
+    public int? OriginalTaskbarAlignment => _explorerState.OriginalAlignment;
+
+    /// <summary>
     /// Puts Explorer back. Idempotent, and deliberately callable from an unhandled-exception
     /// handler where disposing the whole shell may not be safe.
     /// </summary>

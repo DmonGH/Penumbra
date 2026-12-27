@@ -43,8 +43,14 @@ internal enum Presence
 /// </list>
 /// <para>Whether the application is running is the model's to say; it never asks about one that is.</para>
 /// </remarks>
-internal sealed class PinPresence(PackagedExecutable packages, ShortcutResolver shortcuts)
+/// <param name="shortcutTarget">
+/// What a shortcut file starts: its target path, empty when it points at something that is not a
+/// file, null when it cannot be read. Replaceable for tests.
+/// </param>
+internal sealed class PinPresence(
+    PackagedExecutable packages, ShortcutResolver shortcuts, Func<string, string?>? shortcutTarget = null)
 {
+    private readonly Func<string, string?> _shortcutTarget = shortcutTarget ?? ShortcutResolver.TargetOf;
     private bool _waitedForIndex;
 
     /// <summary>
@@ -63,6 +69,8 @@ internal sealed class PinPresence(PackagedExecutable packages, ShortcutResolver 
     {
         if (pin.IsPackaged)
             return FamilyOf(pin.Key) is { } family ? FromInstalled(packages.AnyInstalled(family)) : Presence.Unknown;
+
+        if (pin.IsShortcut) return OfShortcut(pin);
 
         string path = pin.Path;
         if (!IsFullPath(path)) return Presence.Unknown;
@@ -86,6 +94,27 @@ internal sealed class PinPresence(PackagedExecutable packages, ShortcutResolver 
             return Presence.Present;
 
         return SiblingVersion(path);
+    }
+
+    /// <summary>
+    /// A shortcut pin: gone when its copy has gone, or when what the copy starts has gone by the
+    /// same tests as an ordinary pin's executable.
+    /// </summary>
+    /// <remarks>
+    /// A shortcut that points at something other than a file (File Explorer's points at the shell)
+    /// cannot be checked that way and counts as present: the cost of keeping a dead one is an empty
+    /// slot, the cost of removing a live one is the user's pin.
+    /// </remarks>
+    private Presence OfShortcut(PinnedApp pin)
+    {
+        if (!IsFullPath(pin.Path)) return Presence.Unknown;
+        if (!Exists(pin.Path)) return DriveIsThere(pin.Path) ? Presence.Gone : Presence.Unknown;
+
+        string? target = _shortcutTarget(pin.Path);
+        if (target is null) return Presence.Unknown;
+        if (target.Length == 0) return Presence.Present;
+
+        return Of(pin with { Path = target });
     }
 
     /// <summary>The family of an app user model ID, <c>Family!App</c>.</summary>
