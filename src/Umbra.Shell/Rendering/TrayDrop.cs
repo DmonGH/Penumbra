@@ -37,7 +37,9 @@ internal static class TrayDrop
     /// <param name="ChevronOffset">How many slots the chevron is drawn from its own.</param>
     /// <param name="GapSlot">The open slot, in the row's slot numbering (-1 is the slot before the
     /// first icon), or null when nothing is open.</param>
-    public sealed record RoomLayout(IReadOnlyList<int> Offsets, int ChevronOffset, int? GapSlot);
+    /// <param name="PastOffset">How many slots everything past the row, the system indicators to the
+    /// clock, is drawn from its own.</param>
+    public sealed record RoomLayout(IReadOnlyList<int> Offsets, int ChevronOffset, int? GapSlot, int PastOffset = 0);
 
     /// <summary>
     /// The row with room made for a dragged icon.
@@ -45,10 +47,11 @@ internal static class TrayDrop
     /// <param name="count">Icons on the bar, the dragged one included when it came from there.</param>
     /// <param name="from">The dragged icon's place in the row, or null when it came from the menu.</param>
     /// <param name="gap">Where it would land among the other icons, or null when the pointer is off the row.</param>
+    /// <param name="pinnedAtChevron">Whether the group is pinned at its chevron end, as at the top of a side bar.</param>
     /// <remarks>
     /// <para>
-    /// <b>Nothing the user is aiming at may move while they aim at it.</b> The row is pinned to the
-    /// clock's side, so a slot appearing or disappearing shifts everything on the far side of it,
+    /// <b>Nothing the user is aiming at may move while they aim at it.</b> The row is normally pinned
+    /// to the clock's side, so a slot appearing or disappearing shifts everything on the far side of it,
     /// the chevron included. So:
     /// </para>
     /// <list type="bullet">
@@ -58,9 +61,11 @@ internal static class TrayDrop
     /// opens, so the row still keeps its length.</item>
     /// <item>From the menu, the row grows by a slot where the icon would land, and the chevron moves
     /// out by one. That is the one time it moves, and the user is aiming at the row then.</item>
+    /// <item>Pinned at the chevron instead, the chevron never moves: the row grows the other way and
+    /// what is past it moves out by one, which is where layout will put it on the drop.</item>
     /// </list>
     /// </remarks>
-    public static RoomLayout Room(int count, int? from, int? gap)
+    public static RoomLayout Room(int count, int? from, int? gap, bool pinnedAtChevron = false)
     {
         int[] offsets = new int[count];
 
@@ -82,6 +87,13 @@ internal static class TrayDrop
 
         if (gap is not int landing) return new RoomLayout(offsets, 0, null);
 
+        if (pinnedAtChevron)
+        {
+            // From the menu: one slot more, opening away from the chevron, which holds still.
+            for (int j = landing; j < count; j++) offsets[j] = 1;
+            return new RoomLayout(offsets, 0, landing, PastOffset: 1);
+        }
+
         // From the menu: one slot more, opening toward the chevron, which moves out by one.
         for (int j = 0; j < count; j++)
             offsets[j] = (j < landing ? j : j + 1) - j - 1;
@@ -98,11 +110,14 @@ internal static class TrayDrop
     /// <param name="firstSlotStart">Where the row's first laid-out slot starts along the bar.</param>
     /// <param name="pitch">One slot's length along the bar.</param>
     /// <param name="along">The pointer along the bar.</param>
-    public static int RoomGapIndex(int count, bool fromBar, double firstSlotStart, double pitch, double along)
+    /// <param name="pinnedAtChevron">As for <see cref="Room"/>.</param>
+    public static int RoomGapIndex(
+        int count, bool fromBar, double firstSlotStart, double pitch, double along, bool pinnedAtChevron = false)
     {
-        // From the bar the drawn row is the laid-out one; from the menu it starts a slot earlier.
+        // From the bar the drawn row is the laid-out one; from the menu it starts a slot earlier,
+        // unless the group is pinned at the chevron and grows the other way.
         int others = fromBar ? count - 1 : count;
-        double start = fromBar ? firstSlotStart : firstSlotStart - pitch;
+        double start = fromBar || pinnedAtChevron ? firstSlotStart : firstSlotStart - pitch;
         if (pitch <= 0 || others <= 0) return 0;
 
         return Math.Clamp((int)Math.Floor((along - start) / pitch), 0, others);
