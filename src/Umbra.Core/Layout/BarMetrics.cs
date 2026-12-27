@@ -367,8 +367,14 @@ public readonly record struct BarMetrics
     /// centred block. Zero at the aligned end, where Start sits in the corner.
     /// </summary>
     /// <param name="applicationCount">Icons in the row beside Start, Start not counted.</param>
-    public double StartTrailClearance(int applicationCount) =>
-        Alignment == Alignment.Center ? RowSpan(applicationCount) : 0.0;
+    /// <param name="barLength">
+    /// The bar's own length. A row longer than the bar would otherwise hold more clear than there
+    /// is and leave Start no room at all, so Start always keeps its one slot, at the bar's end.
+    /// </param>
+    public double StartTrailClearance(int applicationCount, double barLength = double.PositiveInfinity) =>
+        Alignment == Alignment.Center
+            ? Math.Min(RowSpan(applicationCount), Math.Max(0.0, barLength - Slot.Pitch))
+            : 0.0;
 
     /// <summary>
     /// How far a centred Start button moves along the long axis when the row beside it changes
@@ -380,11 +386,13 @@ public readonly record struct BarMetrics
     /// leftwards on a horizontal bar and downwards on a vertical one, where Start is the bottom-most
     /// slot (§7.3).
     /// </remarks>
-    public double StartShift(int applicationsBefore, int applicationsAfter)
+    public double StartShift(
+        int applicationsBefore, int applicationsAfter, double barLength = double.PositiveInfinity)
     {
         if (Alignment != Alignment.Center) return 0.0;
 
-        double half = (applicationsAfter - applicationsBefore) * Slot.Pitch / 2.0;
+        double half = (StartTrailClearance(applicationsAfter, barLength)
+                       - StartTrailClearance(applicationsBefore, barLength)) / 2.0;
         return Edge.IsVertical() ? half : -half;
     }
 }

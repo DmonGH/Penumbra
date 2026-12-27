@@ -1756,7 +1756,7 @@ internal partial class BarWindow : AppBarWindow
     {
         get
         {
-            double clear = Metrics.StartTrailClearance(Slots.Count);
+            double clear = Metrics.StartTrailClearance(Slots.Count, BarLength);
             return IsVertical ? new Thickness(0, clear, 0, 0) : new Thickness(0, 0, clear, 0);
         }
     }
@@ -1781,6 +1781,23 @@ internal partial class BarWindow : AppBarWindow
             double inset = Metrics.StartHitExtent - Metrics.Slot.Pitch;
             return IsVertical ? new Thickness(0, 0, 0, inset) : new Thickness(inset, 0, 0, 0);
         }
+    }
+
+    /// <summary>The bar's long axis as laid out, or no limit before the first layout.</summary>
+    private double BarLength
+    {
+        get
+        {
+            double length = IsVertical ? ActualHeight : ActualWidth;
+            return length > 0.0 ? length : double.PositiveInfinity;
+        }
+    }
+
+    /// <summary>Start's clearance is held to the bar's length, which is only known once it is laid out.</summary>
+    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+    {
+        base.OnRenderSizeChanged(sizeInfo);
+        OnPropertyChanged(nameof(StartMargin));
     }
 
     /// <summary>How many applications Start's place was last worked out for.</summary>
@@ -1812,7 +1829,7 @@ internal partial class BarWindow : AppBarWindow
         int count = Slots.Count;
         if (count == _startPlacedFor) return;
 
-        double shift = Metrics.StartShift(_startPlacedFor, count);
+        double shift = Metrics.StartShift(_startPlacedFor, count, BarLength);
         _startPlacedFor = count;
 
         OnPropertyChanged(nameof(StartMargin));

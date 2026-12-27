@@ -367,6 +367,23 @@ public class LayoutTests
         Approx.Equal(moved, bar.StartShift(before, after), 1e-9, "Start's shift");
     }
 
+    /// <summary>
+    /// A row longer than the bar must not push Start off it. Held clear in full, forty icons ask
+    /// for more room than a 1000 DIP bar has, and Start was laid out in nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(BarEdge.Bottom)]
+    [InlineData(BarEdge.Left)]
+    public void Centred_Start_Keeps_Its_Slot_When_The_Row_Outgrows_The_Bar(BarEdge edge)
+    {
+        BarMetrics bar = new(edge, Alignment.Center);
+
+        Assert.Equal(1000.0 - bar.Slot.Pitch, bar.StartTrailClearance(40, 1000.0));
+        Assert.Equal(bar.RowSpan(5), bar.StartTrailClearance(5, 1000.0));
+        Assert.Equal(0.0, bar.StartShift(40, 41, 1000.0));
+        Assert.Equal(0.0, bar.StartTrailClearance(3, 10.0));
+    }
+
     [Fact]
     public void The_Tray_Drifts_Less_Because_Its_Slots_Are_Smaller()
     {

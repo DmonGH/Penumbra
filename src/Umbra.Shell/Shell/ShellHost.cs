@@ -104,6 +104,7 @@ internal sealed class ShellHost : IDisposable
         // §7.0: point Explorer's alignment at ours so the Start menu opens beneath our Start
         // button. Umbra is left-aligned by default, which is TaskbarAl = 0. Restored on exit, and
         // after a hard kill by the same marker file that restores the autohide state.
+        _startMenuAlignment = startMenuAlignment;
         _explorerState.ApplyAlignment(startMenuAlignment);
 
         // The load-bearing call. This sets Explorer's taskbar to autohide, which is what releases
@@ -149,8 +150,21 @@ internal sealed class ShellHost : IDisposable
     /// Points Explorer's alignment at the bar's, for a live change of edge or alignment. Explorer
     /// picks the value up as it is written, so the next Start menu opens in the new place.
     /// </summary>
-    public void AlignStartMenu(BarEdge edge, RowAlignment alignment) =>
-        _explorerState.ApplyAlignment(StartMenuAlignmentFor(edge, alignment));
+    /// <remarks>
+    /// Written only when it changes: this is called for every live setting, and dragging in the
+    /// colour picker is a new one many times a second.
+    /// </remarks>
+    public void AlignStartMenu(BarEdge edge, RowAlignment alignment)
+    {
+        int wanted = StartMenuAlignmentFor(edge, alignment);
+        if (wanted == _startMenuAlignment) return;
+
+        _startMenuAlignment = wanted;
+        _explorerState.ApplyAlignment(wanted);
+        BringUpLog.Write($"start menu alignment: TaskbarAl={wanted}");
+    }
+
+    private int _startMenuAlignment;
 
     /// <summary>True when startup had to repair a previous run's unclean exit.</summary>
     public bool RecoveredFromUncleanExit => _explorerState.RecoveredFromUncleanExit;

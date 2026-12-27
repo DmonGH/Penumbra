@@ -495,6 +495,10 @@ public partial class App : Application
             Settings.Alignment = alignment;
             _launchSettings.Alignment = alignment;
 
+            // The host pointed the Start menu at the alignment it was built with, before this one
+            // was known.
+            _host.AlignStartMenu(Settings.Edge, alignment);
+
             BringUpLog.Write($"first launch: Windows' taskbar was TaskbarAl={_host.OriginalTaskbarAlignment?.ToString() ?? "absent"}, so the row is {alignment}");
         }
 
