@@ -7,7 +7,7 @@ namespace Umbra.Core.Tests;
 /// </summary>
 public class RestingTintTests
 {
-    private static readonly string[] Greys = ["#333333", "#404040", "#4D4D4D", "#666666"];
+    private static readonly string[] Greys = ["#333333", "#404040", "#4D4D4D", "#666666", "#B3B3B3"];
 
     private static readonly string[] Picks =
         ["#8A93A6", "#A69080", "#8FA68F", "#9A8FAD", "#AD8F99", "#0000FF", "#FF0000", "#00FF00", "#FFFF00"];
@@ -44,7 +44,12 @@ public class RestingTintTests
                 double before = Srgb.RelativeLuminance(Rgb.FromHex(grey));
                 double after = Srgb.RelativeLuminance(tint.Apply(Rgb.FromHex(grey)));
 
-                Assert.True(Math.Abs(after - before) <= 0.0015,
+                // Half an 8-bit step is worth more light the brighter the grey is.
+                byte v = Rgb.FromHex(grey).R;
+                double halfStep = (Srgb.RelativeLuminance(new Rgb((byte)(v + 1), (byte)(v + 1), (byte)(v + 1)))
+                                   - Srgb.RelativeLuminance(new Rgb((byte)(v - 1), (byte)(v - 1), (byte)(v - 1)))) / 4.0;
+
+                Assert.True(Math.Abs(after - before) <= Math.Max(0.0015, halfStep),
                     $"{pick} on {grey}: L {before:F4} -> {after:F4}");
             }
         }
