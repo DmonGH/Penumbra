@@ -505,7 +505,7 @@ internal partial class BarWindow
         int? gap = target.Kind == TrayDrop.Kind.Bar ? target.Gap : null;
 
         // An icon from the menu that never reached the row leaves the row alone.
-        TrayDrop.RoomLayout room = TrayDrop.Room(row.Icons.Count, from, gap);
+        TrayDrop.RoomLayout room = TrayDrop.Room(row.Icons.Count, from, gap, TrayPinnedAtChevron);
 
         for (int j = 0; j < row.Containers.Count; j++)
         {
@@ -515,6 +515,7 @@ internal partial class BarWindow
 
         _trayChevronShift = room.ChevronOffset;
         SlideTo(TrayChevron, room.ChevronOffset * row.PitchDip);
+        foreach (FrameworkElement element in PastTheTrayRow) SlideTo(element, room.PastOffset * row.PitchDip);
 
         if (_trayCaret?.Child is Rectangle mark && room.GapSlot is int slot)
         {
@@ -536,6 +537,9 @@ internal partial class BarWindow
 
         return new RoomShown(row, room, from);
     }
+
+    /// <summary>What follows the row in the trailing group, and moves when a group pinned at the chevron grows.</summary>
+    private FrameworkElement[] PastTheTrayRow => [SystemCluster, LanguageIndicator, ClockButton];
 
     /// <summary>Slides an element along the bar to an offset, from wherever it is drawn now.</summary>
     private void SlideTo(FrameworkElement element, double along)
@@ -610,8 +614,9 @@ internal partial class BarWindow
             if (TrayOverflowPopup.IsOpen && FutureOverflowCell(drag.Icon) is { } cell)
             {
                 // The menu is centred on the chevron, and once the row has closed up behind the
-                // icon the chevron is a slot further in; the cell goes with it.
-                if (!drag.FromFlyout) cell += IsVertical ? new Vector(0, shown.Row.Pitch) : new Vector(shown.Row.Pitch, 0);
+                // icon the chevron is a slot further in; the cell goes with it. A chevron pinned at
+                // the screen's edge stays where it is.
+                if (!drag.FromFlyout && !TrayPinnedAtChevron) cell += IsVertical ? new Vector(0, shown.Row.Pitch) : new Vector(shown.Row.Pitch, 0);
                 return (cell, false, TrayGlide);
             }
 
@@ -751,6 +756,7 @@ internal partial class BarWindow
             drawn[row.Icons[j]] = DrawnAlong(row.Containers[j]);
         }
         double chevronDrawn = DrawnAlong(TrayChevron);
+        double[] pastDrawn = [.. PastTheTrayRow.Select(element => element.IsVisible ? DrawnAlong(element) : double.NaN)];
 
         ClearSlides();
         _trayChevronShift = 0;
@@ -777,6 +783,13 @@ internal partial class BarWindow
             }
 
             if (TrayChevron.IsVisible) SlideFrom(TrayChevron, (chevronDrawn - DrawnAlong(TrayChevron)) / dpi);
+
+            FrameworkElement[] past = PastTheTrayRow;
+            for (int j = 0; j < past.Length; j++)
+            {
+                if (past[j].IsVisible && !double.IsNaN(pastDrawn[j]))
+                    SlideFrom(past[j], (pastDrawn[j] - DrawnAlong(past[j])) / dpi);
+            }
         });
     }
 
@@ -1019,7 +1032,7 @@ internal partial class BarWindow
         {
             Rect laid = LayoutScreenRect(TrayChevron);
             Rect shifted = laid;
-            shifted.Offset(IsVertical ? new Vector(0, -row.Pitch) : new Vector(-row.Pitch, 0));
+            if (!TrayPinnedAtChevron) shifted.Offset(IsVertical ? new Vector(0, -row.Pitch) : new Vector(-row.Pitch, 0));
 
             Rect drawnAt = _trayChevronShift != 0 ? shifted : laid;
             bool onChevron = drawnAt.Contains(cursor)
@@ -1034,7 +1047,7 @@ internal partial class BarWindow
 
         bool fromBar = !drag.FromFlyout && row.Icons.Contains(drag.Icon);
         double along = IsVertical ? cursor.Y : cursor.X;
-        int gap = TrayDrop.RoomGapIndex(row.Icons.Count, fromBar, row.FirstSlotStart, row.Pitch, along);
+        int gap = TrayDrop.RoomGapIndex(row.Icons.Count, fromBar, row.FirstSlotStart, row.Pitch, along, TrayPinnedAtChevron);
 
         List<NotifyIcon> others = fromBar ? [.. row.Icons.Where(i => !ReferenceEquals(i, drag.Icon))] : row.Icons;
         NotifyIcon? before = gap < others.Count ? others[gap] : null;

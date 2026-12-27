@@ -922,30 +922,34 @@ internal partial class BarWindow : AppBarWindow
     /// </remarks>
     private void RaisePlacementProperties()
     {
-        foreach (string name in (string[])[
-            nameof(IsVertical), nameof(ContentBand),
-            nameof(RowOrientation), nameof(RowRunsFromEnd), nameof(RowAnchor), nameof(RowWidth), nameof(RowHeight),
-            nameof(RowHorizontalAlignment), nameof(RowVerticalAlignment), nameof(RowMargin),
-            nameof(SlotWidth), nameof(SlotHeight),
-            nameof(StartHorizontalAlignment), nameof(StartVerticalAlignment), nameof(StartMargin),
-            nameof(StartHitWidth), nameof(StartHitHeight), nameof(StartGlyphMargin),
-            nameof(TrayHorizontalAlignment), nameof(TrayVerticalAlignment), nameof(TrayMargin),
-            nameof(TraySlotWidth), nameof(TraySlotHeight), nameof(TrayIconExtent),
-            nameof(TrayOverflowCellWidth), nameof(TrayOverflowCellHeight),
-            nameof(PillWidth), nameof(PillHeight), nameof(PillMargin),
-            nameof(PillHorizontalAlignment), nameof(PillVerticalAlignment),
-            nameof(IconExtent), nameof(HoverChipExtent), nameof(StartGlyphScale),
-            nameof(ClockDate), nameof(ClockAutomationName), nameof(ClockMargin), nameof(ClockTimeMargin),
-            nameof(TooltipPlacement),
-        ])
-        {
-            OnPropertyChanged(name);
-        }
+        foreach (string name in PlacementProperties) OnPropertyChanged(name);
 
-        // Not in the list above, because it is computed rather than read: the reserved width is
+        // Not in the list, because it is computed rather than read: the reserved width is
         // measured from the font, and on a vertical bar there is nothing to reserve.
         if (IsLoaded) MeasureClock();
     }
+
+    /// <inheritdoc cref="RaisePlacementProperties"/>
+    internal static readonly string[] PlacementProperties =
+    [
+        nameof(IsVertical), nameof(ContentBand),
+        nameof(RowOrientation), nameof(RowRunsFromEnd), nameof(RowAnchor), nameof(RowWidth), nameof(RowHeight),
+        nameof(RowHorizontalAlignment), nameof(RowVerticalAlignment), nameof(RowMargin),
+        nameof(SlotWidth), nameof(SlotHeight),
+        nameof(StartHorizontalAlignment), nameof(StartVerticalAlignment), nameof(StartMargin),
+        nameof(StartHitWidth), nameof(StartHitHeight), nameof(StartGlyphMargin),
+        nameof(TrayHorizontalAlignment), nameof(TrayVerticalAlignment), nameof(TrayMargin),
+        nameof(TraySlotWidth), nameof(TraySlotHeight), nameof(TrayIconExtent),
+        nameof(TrayOverflowCellWidth), nameof(TrayOverflowCellHeight),
+        nameof(PillWidth), nameof(PillHeight), nameof(PillMargin),
+        nameof(PillHorizontalAlignment), nameof(PillVerticalAlignment),
+        nameof(IconExtent), nameof(HoverChipExtent), nameof(StartGlyphScale),
+        nameof(ClockDate), nameof(ClockAutomationName), nameof(ClockMargin), nameof(ClockTimeMargin),
+        nameof(TooltipPlacement),
+        nameof(ShowDesktopHitExtent), nameof(ShowDesktopHitWidth), nameof(ShowDesktopHitHeight),
+        nameof(ShowDesktopHorizontalAlignment), nameof(ShowDesktopVerticalAlignment),
+        nameof(ShowDesktopLineWidth), nameof(ShowDesktopLineHeight), nameof(ShowDesktopChipMargin),
+    ];
 
     /// <summary>
     /// Starts wear sampling at the bar's current placement and physical size, replacing any
@@ -1196,8 +1200,21 @@ internal partial class BarWindow : AppBarWindow
         IsVertical ? HorizontalAlignment.Center : HorizontalAlignment.Right;
 
     /// <inheritdoc cref="TrayHorizontalAlignment"/>
-    public VerticalAlignment TrayVerticalAlignment =>
-        IsVertical ? VerticalAlignment.Top : VerticalAlignment.Center;
+    public VerticalAlignment TrayVerticalAlignment => TrayVerticalAlignmentFor(Metrics);
+
+    /// <inheritdoc cref="TrayHorizontalAlignment"/>
+    internal static VerticalAlignment TrayVerticalAlignmentFor(BarMetrics metrics) =>
+        metrics.Edge.IsVertical() ? VerticalAlignment.Top : VerticalAlignment.Center;
+
+    /// <summary>
+    /// Whether the trailing group is pinned to the screen at its chevron end rather than its clock
+    /// end, so it grows and shrinks at the clock and the chevron holds still.
+    /// </summary>
+    /// <remarks>
+    /// The group always runs chevron first and clock last, left to right or top to bottom. At the
+    /// top of a side bar that puts the chevron at the screen's edge.
+    /// </remarks>
+    internal bool TrayPinnedAtChevron => TrayVerticalAlignment == VerticalAlignment.Top;
 
     /// <summary>
     /// The clock's own drift offset. It shares the content group's drift but jitters on different
@@ -1425,7 +1442,7 @@ internal partial class BarWindow : AppBarWindow
     /// taking any from the clock. Like the Start button (§6.5) its hit area runs into the screen
     /// corner while its drawn content stays inboard of the drift inset, where it cannot clip.
     /// </remarks>
-    public double ShowDesktopHitExtent => Metrics.TrailingInset + TrailingEdgePadding + ShowDesktopWidth;
+    public double ShowDesktopHitExtent => TrailingReservedFor(Metrics);
 
     /// <summary>
     /// How much of the control's width is its own, beyond the margin the row already held back.
@@ -1443,12 +1460,28 @@ internal partial class BarWindow : AppBarWindow
     public double ShowDesktopHitHeight => IsVertical ? ShowDesktopHitExtent : Metrics.ContentBand;
 
     /// <summary>Which corner the show-desktop control occupies.</summary>
-    public HorizontalAlignment ShowDesktopHorizontalAlignment =>
-        IsVertical ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+    /// <remarks>
+    /// The trailing group's own end, by reading it: written out separately, it said bottom on a side
+    /// bar, where the trailing group is at the top and Start is at the bottom. The control lay over
+    /// four fifths of the Start button there, and a click on Start showed the desktop.
+    /// </remarks>
+    public HorizontalAlignment ShowDesktopHorizontalAlignment => TrayHorizontalAlignment;
 
     /// <inheritdoc cref="ShowDesktopHorizontalAlignment"/>
-    public VerticalAlignment ShowDesktopVerticalAlignment =>
-        IsVertical ? VerticalAlignment.Bottom : VerticalAlignment.Center;
+    public VerticalAlignment ShowDesktopVerticalAlignment => ShowDesktopVerticalAlignmentFor(Metrics);
+
+    /// <inheritdoc cref="ShowDesktopHorizontalAlignment"/>
+    internal static VerticalAlignment ShowDesktopVerticalAlignmentFor(BarMetrics metrics) =>
+        TrayVerticalAlignmentFor(metrics);
+
+    /// <summary>
+    /// Sizes the hover pane to about the hairline's length and a finger's thickness, centred in the
+    /// hit area. On a side bar the area is wide and shallow, so the pane turns with it.
+    /// </summary>
+    public Thickness ShowDesktopChipMargin => IsVertical
+        ? new Thickness((ShowDesktopHitWidth - 36) / 2, (ShowDesktopHitHeight - 12) / 2,
+                        (ShowDesktopHitWidth - 36) / 2, (ShowDesktopHitHeight - 12) / 2)
+        : new Thickness(12, 6, 12, 6);
 
     /// <summary>The hairline runs across the bar's short axis, as Windows' sliver does.</summary>
     public double ShowDesktopLineWidth => IsVertical ? 16 : 1;
@@ -1928,7 +1961,20 @@ internal partial class BarWindow : AppBarWindow
     /// the group has to be moved inboard by its width or the two would overlap — the clock would
     /// be drawn under a transparent hit area, and clicking the time would show the desktop.
     /// </remarks>
-    private double TrailingReserved => Metrics.TrailingInset + TrailingEdgePadding + ShowDesktopWidth;
+    private double TrailingReserved => TrailingReservedFor(Metrics);
+
+    /// <inheritdoc cref="TrailingReserved"/>
+    /// <remarks>
+    /// <b>At the top of a side bar, only the show-desktop control.</b> The inset and the padding are
+    /// there for the clock, whose drift is not held inside a slot of its own. The first thing at the
+    /// top of a side bar is a tray slot, which contains its own drift (P5), or with nothing hosted a
+    /// clock already held off by <see cref="ClockLeadingGap"/>. Holding both back as well left the
+    /// group floating some 35 DIP below the corner with nothing in between.
+    /// </remarks>
+    internal static double TrailingReservedFor(BarMetrics metrics) =>
+        TrayVerticalAlignmentFor(metrics) == VerticalAlignment.Top
+            ? ShowDesktopWidth
+            : metrics.TrailingInset + TrailingEdgePadding + ShowDesktopWidth;
 
     /// <summary>Slot pitch — the hit target's extent along the bar's long axis. 44 DIP.</summary>
     public double SlotPitch => Metrics.Slot.Pitch;

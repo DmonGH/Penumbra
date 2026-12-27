@@ -1065,7 +1065,8 @@
                 Drifts with everything else but jitters on its own frequencies, because digits
                 change while digit *positions* do not, and the colon never changes at all.
             -->
-            <Grid Background="Transparent"
+            <Grid x:Name="ClockButton"
+                  Background="Transparent"
                   Tag="ShellToggle"
                   AutomationProperties.Name="{Binding ClockAutomationName}"
                   AutomationProperties.HelpText="{Binding ClockAutomationHelp}"
@@ -1154,7 +1155,7 @@
                 would be a slab beside a 1 px line — this is about as wide as the line is long, so
                 it reads as the line acquiring a surface rather than as a button appearing.
             -->
-            <Control Style="{StaticResource HolographicChip}" Margin="12,6" />
+            <Control Style="{StaticResource HolographicChip}" Margin="{Binding ShowDesktopChipMargin}" />
 
             <Grid RenderTransformOrigin="0.5,0.5">
                 <Grid.RenderTransform>
