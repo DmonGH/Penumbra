@@ -30,7 +30,7 @@ the same exposure takes several hundred years. Taskbar burn-in stops being somet
 happen to you.
 
 It is otherwise a full replacement — pinned and running applications, window previews, jump lists,
-a notification area, a clock — and it will sit on **any** screen edge, which Windows 11's will not.
+a notification area, a clock — and it sits on **any** screen edge.
 
 ![The bar waking as the pointer approaches](docs/media/wake.gif)
 
@@ -45,7 +45,7 @@ at. The colour is yours to choose.</sub>
 ## Why it exists
 
 On an LCD a static taskbar costs nothing, so Windows 11 has never had a reason to care. On an OLED
-it is the worst-placed bet on the screen — and you cannot move it either.
+it is the worst-placed bet on the screen, and moving it to another edge only moves the damage.
 
 **1. It is designed against OLED wear, not decorated with a dark theme.** Three mechanisms, all
 running at once:
@@ -57,7 +57,8 @@ running at once:
 | **Nothing sits still** | Everything drawn drifts slowly inside its own slot, with sub-pixel jitter on top, so no edge lives on one physical pixel. Constant velocity, no easing — an eased turnaround would burn two hot bands where it lingers. This one does not lower the totals; it decides whether what is left has edges. |
 
 **2. It goes where you want it.** Left, right, top or bottom, switchable while it is running, as a
-real space-reserving AppBar that maximised windows respect. [RetroBar](https://github.com/dremin/retrobar)
+real space-reserving AppBar that maximised windows respect. Windows 11 can move its own taskbar from
+version 26H2 on; Umbra does it on earlier versions too, at any size. [RetroBar](https://github.com/dremin/retrobar)
 does this too, and does it well — if a classic taskbar on any edge is all you are after, start there.
 
 **And it will show you its own damage.** Umbra records how much light every pixel of its own
