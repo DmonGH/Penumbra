@@ -89,6 +89,7 @@ internal partial class SettingsWindow
 
         _pickerPopup = popup;
         popup.IsOpen = true;
+        BarHoverThroughPanels.Track(popup);
         BringUpLog.Write($"settings: colour picker opened for {title} at {start.ToHex()}");
 
         // Into the panel, so Esc and the arrow keys reach it straight away.
@@ -119,6 +120,7 @@ internal partial class SettingsWindow
         if (!ReferenceEquals(_pickerPopup, popup)) return;
 
         _pickQueue?.Flush();
+        BarHoverThroughPanels.Track(null);
         _pickerPopup = null;
         _pickerBox = null;
         _pickerOriginal = null;

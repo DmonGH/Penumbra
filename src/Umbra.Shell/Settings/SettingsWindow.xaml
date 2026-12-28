@@ -1,6 +1,7 @@
 ﻿<Window x:Class="Umbra.Shell.Settings.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Umbra.Shell.Settings"
         x:ClassModifier="internal"
         Title="Umbra — settings"
         Width="640" SizeToContent="Height"
@@ -365,7 +366,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Screen edge" />
-                            <ComboBox Grid.Column="1" x:Name="EdgeBox" AutomationProperties.Name="Screen edge" />
+                            <local:DropDown Grid.Column="1" x:Name="EdgeBox" AutomationProperties.Name="Screen edge" />
                         </Grid>
 
                         <Grid Style="{StaticResource Row}">
@@ -374,7 +375,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Icon row" />
-                            <ComboBox Grid.Column="1" x:Name="AlignmentBox" AutomationProperties.Name="Icon row" />
+                            <local:DropDown Grid.Column="1" x:Name="AlignmentBox" AutomationProperties.Name="Icon row" />
                         </Grid>
 
                         <Grid Style="{StaticResource Row}">
@@ -383,7 +384,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Bar thickness" />
-                            <ComboBox Grid.Column="1" x:Name="ThicknessBox" AutomationProperties.Name="Bar thickness" />
+                            <local:DropDown Grid.Column="1" x:Name="ThicknessBox" AutomationProperties.Name="Bar thickness" />
                         </Grid>
 
                         <Grid Style="{StaticResource Row}">
@@ -392,7 +393,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Background" />
-                            <ComboBox Grid.Column="1" x:Name="BackgroundBox" AutomationProperties.Name="Background" />
+                            <local:DropDown Grid.Column="1" x:Name="BackgroundBox" AutomationProperties.Name="Background" />
                         </Grid>
 
                         <Grid Style="{StaticResource Row}" Margin="0,0,0,2">
@@ -417,7 +418,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Monitor" />
-                            <ComboBox Grid.Column="1" x:Name="MonitorBox" AutomationProperties.Name="Monitor" />
+                            <local:DropDown Grid.Column="1" x:Name="MonitorBox" AutomationProperties.Name="Monitor" />
                         </Grid>
                         <TextBlock Style="{StaticResource Hint}" Margin="140,2,0,14"
                                    Text="These apply at once. Moving or resizing the bar makes maximised windows resize to fit, which is expected." />
@@ -481,7 +482,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Black when away" />
-                            <ComboBox Grid.Column="1" x:Name="AwayBox" AutomationProperties.Name="Black when away" />
+                            <local:DropDown Grid.Column="1" x:Name="AwayBox" AutomationProperties.Name="Black when away" />
                             <StackPanel Grid.Column="2" x:Name="AwayCustom" Orientation="Horizontal"
                                         Margin="8,0,0,0" Visibility="Collapsed">
                                 <TextBox x:Name="AwaySeconds" Width="56" Style="{StaticResource HexBox}" TextAlignment="Right"
@@ -503,7 +504,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Time format" />
-                            <ComboBox Grid.Column="1" x:Name="ClockFormatBox" AutomationProperties.Name="Time format" />
+                            <local:DropDown Grid.Column="1" x:Name="ClockFormatBox" AutomationProperties.Name="Time format" />
                         </Grid>
                         <TextBlock Style="{StaticResource Hint}" Margin="140,2,0,10"
                                    Text="Follow Windows uses the format in Windows' region settings. On a left or right bar, a 12-hour clock leaves out AM and PM to fit." />
@@ -598,7 +599,7 @@
                                 <ColumnDefinition Width="34" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Application icons" />
-                            <ComboBox Grid.Column="1" x:Name="AppHoverBox" AutomationProperties.Name="Application icons hover" />
+                            <local:DropDown Grid.Column="1" x:Name="AppHoverBox" AutomationProperties.Name="Application icons hover" />
                         </Grid>
 
                         <Grid Style="{StaticResource Row}" Margin="0,0,0,2">
