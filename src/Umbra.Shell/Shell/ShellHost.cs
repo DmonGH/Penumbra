@@ -52,7 +52,7 @@ internal sealed class ShellHost : IDisposable
     /// Explorer's <c>TaskbarAl</c> to run with, which decides where the Start menu opens. See
     /// <see cref="StartMenuAlignmentFor"/>.
     /// </param>
-    public ShellHost(bool enableTray = true, int startMenuAlignment = 0)
+    public ShellHost(bool enableTray = true, int startMenuAlignment = 0, bool handedOver = false)
     {
         // Before anything else. ManagedShell reports its own failures to ShellLogger and carries
         // on, so an unattached logger turns every internal fault into silence — which is exactly
@@ -99,7 +99,7 @@ internal sealed class ShellHost : IDisposable
         ShellManager = new ShellManager(config);
 
         _explorerState = new ExplorerStateGuard(new ExplorerTaskbarState(ShellManager.ExplorerHelper));
-        _explorerState.Capture();
+        _explorerState.Capture(handedOver);
 
         // §7.0: point Explorer's alignment at ours so the Start menu opens beneath our Start
         // button. Umbra is left-aligned by default, which is TaskbarAl = 0. Restored on exit, and
@@ -180,6 +180,9 @@ internal sealed class ShellHost : IDisposable
     /// handler where disposing the whole shell may not be safe.
     /// </summary>
     public void RestoreExplorer() => _explorerState.Restore();
+
+    /// <summary>Leaves Explorer's taskbar hidden for the version taking over. See <see cref="ExplorerStateGuard.HandOver"/>.</summary>
+    public void HandOverExplorer() => _explorerState.HandOver();
 
     /// <summary>
     /// Called when a bar sees a new Explorer announce itself. Watches for Explorer saving the

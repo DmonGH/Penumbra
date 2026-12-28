@@ -306,6 +306,13 @@ internal sealed class UmbraSettings
     /// </remarks>
     public string Monitor { get; set; } = string.Empty;
 
+    /// <summary>Whether Umbra asks GitHub once a day if there is a newer version.</summary>
+    /// <remarks>
+    /// On by default, the project owner's choice: nobody finds a switch for something they do not
+    /// know exists. It only ever looks. Downloading and restarting wait for a click.
+    /// </remarks>
+    public bool CheckForUpdates { get; set; } = true;
+
     /// <summary>
     /// Whether the one-time "right-click the bar for settings" note has been shown.
     /// </summary>
@@ -440,6 +447,11 @@ internal sealed class UmbraSettings
 
             case "monitor":
                 Monitor = value;
+                break;
+
+            case "checkforupdates":
+                if (bool.TryParse(value, out bool checkForUpdates)) CheckForUpdates = checkForUpdates;
+                else Unusable(key, value);
                 break;
 
             case "settingshintshown":
@@ -617,6 +629,9 @@ internal sealed class UmbraSettings
         @"# Device name of the monitor to occupy, e.g. \\.\DISPLAY1. Empty means the primary.",
         $"monitor = {Monitor}",
         "",
+        "# Ask GitHub once a day whether there is a newer Umbra. It never installs one by itself.",
+        $"checkForUpdates = {CheckForUpdates.ToString().ToLowerInvariant()}",
+        "",
         "# Whether the one-time note about right-clicking the bar for settings has been shown.",
         $"settingsHintShown = {SettingsHintShown.ToString().ToLowerInvariant()}",
         "",
@@ -662,6 +677,7 @@ internal sealed class UmbraSettings
         ApplicationIcons = ApplicationIcons,
         Tray = Tray,
         Monitor = Monitor,
+        CheckForUpdates = CheckForUpdates,
         SettingsHintShown = SettingsHintShown,
         HoverAccent = HoverAccent,
         AppIconHover = AppIconHover,

@@ -106,9 +106,20 @@ internal sealed class ExplorerStateGuard : IDisposable
     /// to restore at the end of this run. Call before setting
     /// <see cref="ExplorerHelper.HideExplorerTaskbar"/>.
     /// </summary>
-    public void Capture()
+    /// <param name="handedOver">
+    /// True when another version left the taskbar hidden for this one (<see cref="HandOver"/>). What
+    /// it recorded is then the user's own state, and is adopted without showing the taskbar first.
+    /// </param>
+    public void Capture(bool handedOver = false)
     {
-        if (TryReadPersistedState(out PersistedState orphaned))
+        if (handedOver && TryReadPersistedState(out PersistedState left))
+        {
+            OriginalState = left.State;
+            OriginalAlignment = left.Alignment;
+            OriginalSavedAutoHide = left.SavedAutoHide;
+            RepairSavedAutoHideIfExplorerRestarted(left.Shell);
+        }
+        else if (TryReadPersistedState(out PersistedState orphaned))
         {
             // A previous run died with Explorer's taskbar autohidden and its alignment overwritten.
             // Put both back before reading the current state, or the damage gets recorded as the
@@ -295,6 +306,28 @@ internal sealed class ExplorerStateGuard : IDisposable
         {
             TryDelete();
         }
+    }
+
+    /// <summary>
+    /// Leaves everything as it is for the next version, the marker included, so <see cref="Restore"/>
+    /// does nothing from here on.
+    /// </summary>
+    /// <remarks>
+    /// The marker is what makes this safe. It is what a killed bar leaves behind, so if the next
+    /// version never gets going, the guard puts Explorer's taskbar back from it as after any crash.
+    /// </remarks>
+    public void HandOver()
+    {
+        IDisposable? watch;
+
+        lock (_gate)
+        {
+            if (_restored) return;
+            _restored = true;
+            watch = DetachLateSaveWatch();
+        }
+
+        watch?.Dispose();
     }
 
     public void Dispose() => Restore();

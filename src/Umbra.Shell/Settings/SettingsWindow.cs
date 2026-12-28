@@ -76,6 +76,8 @@ internal partial class SettingsWindow : Window
         MotionBox.IsChecked = _working.Motion;
         TrayBox.IsChecked = _working.Tray;
         EveryMonitorBox.IsChecked = _working.BarOnEveryMonitor;
+        UpdatesBox.IsChecked = _working.CheckForUpdates;
+        UpdateVersion.Text = $"Umbra {Update.UpdateService.OwnVersion}";
 
         // <b>The registry is the truth here, not the settings file.</b> The sign-in entry lives
         // outside Umbra and Task Manager's Startup tab can switch it off without telling us, so
@@ -107,6 +109,8 @@ internal partial class SettingsWindow : Window
         MotionBox.Unchecked += (_, _) => Commit();
         EveryMonitorBox.Checked += (_, _) => Commit();
         EveryMonitorBox.Unchecked += (_, _) => Commit();
+        UpdatesBox.Checked += (_, _) => Commit();
+        UpdatesBox.Unchecked += (_, _) => Commit();
         TrayBox.Checked += (_, _) => Commit();
         TrayBox.Unchecked += (_, _) => Commit();
 
@@ -329,7 +333,7 @@ internal partial class SettingsWindow : Window
     }
 
     /// <summary>The pages, in the order the list on the left names them.</summary>
-    internal IReadOnlyList<FrameworkElement> PageElements => [BarPage, WearPage, ClockPage, ThemesPage, HoverPage, TrayPage];
+    internal IReadOnlyList<FrameworkElement> PageElements => [BarPage, WearPage, ClockPage, ThemesPage, HoverPage, TrayPage, UpdatesPage];
 
     /// <summary>
     /// Shows one page and hides the rest.
@@ -656,6 +660,7 @@ internal partial class SettingsWindow : Window
         if (ClockFormatBox.SelectedItem is Choice { Value: ClockFormat clockFormat }) _working.ClockFormat = clockFormat;
         _working.Tray = TrayBox.IsChecked == true;
         _working.BarOnEveryMonitor = EveryMonitorBox.IsChecked == true;
+        _working.CheckForUpdates = UpdatesBox.IsChecked == true;
         _working.StartWithWindows = StartupBox.IsChecked == true;
 
         // Applied here rather than through _applyLive, which is the bar's drawn state. This

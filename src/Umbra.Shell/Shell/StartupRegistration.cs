@@ -82,7 +82,8 @@ internal static class StartupRegistration
     /// <returns>True when the registry was actually changed.</returns>
     public static bool Apply(bool enabled, string valueName = DefaultValueName)
     {
-        string? executable = Environment.ProcessPath;
+        // Not the process's own path: a new version runs from its download until it is installed.
+        string? executable = Update.UpdateHandover.HomePath;
 
         if (enabled && string.IsNullOrWhiteSpace(executable))
         {

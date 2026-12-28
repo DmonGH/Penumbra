@@ -2546,6 +2546,7 @@ internal partial class BarWindow : AppBarWindow
         _sameApp.Reset();
         if (_surfacing.Raised) return;
 
+        _updateCard?.StepAside();
         base.OnFullScreenEnter(app);
     }
 

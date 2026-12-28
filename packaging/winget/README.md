@@ -39,8 +39,8 @@ entry itself.
 
    ```
    gh release view v<version> --repo alharethh/Umbra --json assets --jq ".assets[] | .name + \"  \" + .digest"
-   gh release download v<version> --repo alharethh/Umbra --pattern "Umbra-<version>-win-x64.exe" --dir <scratch>
-   Get-FileHash <scratch>\Umbra-<version>-win-x64.exe
+   gh release download v<version> --repo alharethh/Umbra --pattern "Umbra.exe" --dir <scratch>
+   Get-FileHash <scratch>\Umbra.exe
    ```
 
    winget wants it in upper case. A hash read off `artifacts\release` is only right if nothing
