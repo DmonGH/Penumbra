@@ -197,8 +197,10 @@ internal partial class BarWindow : AppBarWindow
             StartActive = _startMenu.IsOpen || justPressed;
             StartHighlighted = StartActive || StartButton.IsMouseOver;
 
-            // An open list in the settings window holds the mouse, and the bar would hear nothing.
-            Settings.BarHoverThroughPanels.PointerOnBar(this, _proximity.Distance <= 0.0);
+            // An open menu, or a list in the settings window, holds the mouse, and the bar would hear nothing.
+            // Distance is zero on a panel of ours too; a menu under the pointer keeps the mouse.
+            Settings.BarHoverThroughPanels.PointerOnBar(
+                this, _proximity.Distance <= 0.0 && !_menuDismisser.PointerIsOnMenu());
 
             // Which slot owns the foreground window, for the running indicator — and, from the
             // same handle, which input language the next keystroke will be typed in.
@@ -279,6 +281,9 @@ internal partial class BarWindow : AppBarWindow
             handledEventsToo: true);
         MouseLeave += (_, _) => _middleClick.Cancel();
 
+        // An icon's name would open over the menu too, now that the bar hears the pointer under one.
+        AddHandler(ToolTipOpeningEvent, new ToolTipEventHandler((_, e) => e.Handled |= _menuDismisser.IsWatching));
+
         // A class handler rather than per-menu wiring: the slot menus are created by a
         // DataTemplate, so there is no single place to attach to, and a menu added later would
         // silently miss out.
@@ -298,7 +303,7 @@ internal partial class BarWindow : AppBarWindow
 
         EventManager.RegisterClassHandler(
             typeof(ContextMenu), ContextMenu.ClosedEvent,
-            new RoutedEventHandler((_, _) => _menuDismisser.Release()));
+            new RoutedEventHandler((sender, _) => _menuDismisser.Closed(sender as ContextMenu)));
 
         // Raised on a thread-pool thread by NetworkChange, so it is marshalled rather than
         // touching a dependency property from wherever the network stack happened to notify.
@@ -3447,7 +3452,7 @@ internal partial class BarWindow : AppBarWindow
         // First, before anything below closes Start: over a fullscreen application a used bar
         // stays up until a press lands off it.
         _surfacing.BarPressed();
-        Settings.BarHoverThroughPanels.BarPressed();
+        if (!_menuDismisser.PointerIsOnMenu()) Settings.BarHoverThroughPanels.BarPressed();
 
         // Until something below closes the Start menu, this press has not. Said up front because
         // two of the ways out of this method leave before that.
@@ -3872,6 +3877,9 @@ internal partial class BarWindow : AppBarWindow
         _hoverTimer?.Stop();
 
         if (!slot.IsRunning || _dragging) return;
+
+        // The highlight, but no preview: it would open over the menu, and close it.
+        if (_menuDismisser.IsWatching) return;
 
         if (_picker is not null)
         {
@@ -4758,7 +4766,7 @@ internal partial class BarWindow : AppBarWindow
         _menuDismisser.Close();
         DismissWindowsSurfaces();
 
-        ContextMenu menu = new()
+        ContextMenu menu = new Settings.BarMenu
         {
             Style = MenuStyle("DarkContextMenu"),
             PlacementTarget = anchor,
