@@ -178,7 +178,8 @@ internal partial class BarWindow : AppBarWindow
         // cannot get stuck.
         _proximity.Ticked += () =>
         {
-            _startMenu.Poll();
+            if (_startMenu.Poll() && _startMenu.IsOpen)
+                _startPlacer.OnOpened(Handle, Metrics, DpiScale <= 0 ? 1.0 : DpiScale, () => _startMenu.IsOpen);
             SurfaceOverFullScreen();
 
             // A tray icon's menu belongs to the application that owns the icon, and clicking the
@@ -327,6 +328,9 @@ internal partial class BarWindow : AppBarWindow
 
     private readonly DispatcherTimer _clock;
     private readonly StartMenuWatcher _startMenu = new();
+
+    /// <summary>Keeps the Start menu beside a bar that is not where Windows opens it.</summary>
+    private readonly StartMenuPlacer _startPlacer = new();
 
     /// <summary>What the press half of a click on Start did, for its release half.</summary>
     private readonly StartPress _startPress = new();
@@ -831,6 +835,7 @@ internal partial class BarWindow : AppBarWindow
 
         Metrics = updated;
         Screen = target;
+        _startPlacer.OnBarMoved();
         AppBarEdge = ToAppBarEdge(updated.Edge);
 
         // Both, because which one is the depth depends on the axis and AppBarWindow reads whichever
@@ -2551,10 +2556,11 @@ internal partial class BarWindow : AppBarWindow
         if (!_startMenu.IsOpen) RecheckSameAppHold();
         if (_concededTo is null) return;
 
-        // Windows opens Start in the bottom-left corner, over a left bar and nothing else of ours.
+        // Windows opens Start in the bottom-left corner, over a left bar and nothing else of ours,
+        // until it has been moved beside the bar.
         switch (_surfacing.Tick(
             _startMenu.IsOpen, PressedOffTheBar(),
-            startCoversBar: Metrics.Edge == CoreBarEdge.Left,
+            startCoversBar: Metrics.Edge == CoreBarEdge.Left && !_startPlacer.IsBesideBar,
             pointerOnBar: _proximity.Distance <= 0.0,
             now: TimeSpan.FromMilliseconds(Environment.TickCount64)))
         {

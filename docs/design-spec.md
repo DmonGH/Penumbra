@@ -409,6 +409,11 @@ Windows 11 supports bottom only. Top, left and right are original design work �
 
 This governs all four orientations, so it comes first.
 
+> **Superseded 2026-12-28 (0.8).** The menu can be moved after all. Its window accepts an ordinary
+> `SetWindowPos` from another process of the same user, measured on build 26300, with nothing injected.
+> `Shell/StartMenuPlacer.cs` opens it beside the bar on every edge and has the constraints that go with
+> it. Where that fails, what follows is still what happens.
+
 **The Start menu cannot be repositioned.** It is `StartMenuExperienceHost.exe`, a separate process that positions itself from where Explorer believes the taskbar to be — the bottom edge — and from `TaskbarAl`. No API accepts a position. Moving it requires DLL injection into that process and hooking `dwmapi.dll!DwmSetWindowAttribute`, which is out of scope (§11.1).
 
 Because we *hide* Explorer's taskbar rather than move it, it stays logically on the bottom edge, and the Start menu opens there regardless of which edge we occupy.
