@@ -98,6 +98,13 @@ public partial class App
     /// <summary>The new version is loaded and waiting: leave the desktop to it.</summary>
     private void LeaveFor(int newBar, Version version)
     {
+        // All of them, so not Any, which stops at the first.
+        if (_bars.Count(bar => bar.CloseOpenPanels()) > 0)
+        {
+            After(BarWindow.PanelsCloseIn, () => LeaveFor(newBar, version));
+            return;
+        }
+
         UpdateHandover.Record(newBar, version);
         ExitIntent.Declare("update");
         BringUpLog.Write($"update: leaving for {version}");

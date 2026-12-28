@@ -2928,6 +2928,24 @@ internal partial class BarWindow : AppBarWindow
         _ => new Thickness(0, 0, 0, PillEdgeClearance),
     };
 
+    /// <summary>How long a menu takes to be really gone once it has been closed, with room to spare.</summary>
+    internal static readonly TimeSpan PanelsCloseIn = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>
+    /// Closes whatever the bar has open, before leaving. True when something was, and then the leaving
+    /// has to wait for <see cref="PanelsCloseIn"/>.
+    /// </summary>
+    /// <remarks>
+    /// Shutting down with an icon's menu open, or with any menu still on its way out, WPF never comes
+    /// back out of its own shutdown: the bar is gone and its process stays. See <see cref="Shell.LastResort"/>.
+    /// </remarks>
+    public bool CloseOpenPanels()
+    {
+        bool open = TrayOverflowPopup.IsOpen || _picker is not null || _menuDismisser.IsWatching;
+        ClearPanelsFor(BarPanel.None);
+        return open;
+    }
+
     /// <summary>Closes the bar, which the AppBar base class otherwise refuses to do.</summary>
     public void CloseForShutdown()
     {
@@ -2935,7 +2953,20 @@ internal partial class BarWindow : AppBarWindow
         // Exit and dev-restart's exit event. See ExitIntent.
         Shell.ExitIntent.Declare("bar closing for shutdown");
         AllowClose = true;
-        Close();
+
+        if (!CloseOpenPanels())
+        {
+            Close();
+            return;
+        }
+
+        DispatcherTimer closed = new() { Interval = PanelsCloseIn };
+        closed.Tick += (_, _) =>
+        {
+            closed.Stop();
+            Close();
+        };
+        closed.Start();
     }
 
     private void OnExitClick(object sender, RoutedEventArgs e) => CloseForShutdown();

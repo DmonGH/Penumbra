@@ -314,6 +314,14 @@ internal static class UpdateHandover
     private static string ReadyName(int oldBar) =>
         string.Create(CultureInfo.InvariantCulture, $@"Local\Umbra.UpdateReady.{oldBar}");
 
+    /// <summary>
+    /// For the guard of <paramref name="bar"/>, which runs the same exe: the word that this version
+    /// works, or null when the bar is not a new version running from its download.
+    /// </summary>
+    public static EventWaitHandle? WatchProven(int bar) => IsRunningDownload
+        ? new EventWaitHandle(false, EventResetMode.ManualReset, ProvenName(bar))
+        : null;
+
     internal static string ProvenName(int newBar) =>
         string.Create(CultureInfo.InvariantCulture, $@"Local\Umbra.UpdateProven.{newBar}");
 }
