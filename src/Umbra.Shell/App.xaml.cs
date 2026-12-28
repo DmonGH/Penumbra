@@ -198,7 +198,7 @@ public partial class App : Application
         // autohidden taskbar (shell-integration §2.5). Left is the control: it is the one edge
         // where none of that contention exists, so running the two back to back is what makes the
         // contention attributable rather than merely observed.
-        BarMetrics metrics = new(Settings.Edge, Settings.Alignment, scale: 1.0,
+        BarMetrics metrics = new(Settings.Edge, Settings.Alignment, BarMetrics.ScaleFor(Settings.BarThickness),
                                  baseIconExtent: Settings.DormantIconSize);
 
         IReadOnlyList<AppBarScreen?> screens = ScreensToOccupy(Settings);
@@ -209,7 +209,7 @@ public partial class App : Application
         foreach (string line in Wear.WearSampler.AdoptLegacyRecords(
                      screens.Select(s => (
                          Wear.WearSampler.PathForScreen(s?.DeviceName, IsPrimary(s)),
-                         Wear.WearSampler.PathFor(s?.DeviceName, IsPrimary(s), Settings.Edge))),
+                         Wear.WearSampler.PathFor(s?.DeviceName, IsPrimary(s), Settings.Edge, Settings.BarThickness))),
                      Wear.WearSampler.LegacyMarkerPath))
             BringUpLog.Write(line);
 

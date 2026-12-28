@@ -61,7 +61,7 @@ public class IconDriftTests
     {
         BarMetrics bar = Bar(edge, dormant, scale);
         double icon = BarWindow.ActiveIconExtent * scale / 2.0;
-        double chip = icon + BarWindow.HoverChipMargin;
+        double chip = icon + BarWindow.HoverChipMargin * scale;
         double reach = BarWindow.HoverChipReach(holographic: false, scale);
 
         foreach (MotionOffset offset in Day(bar))

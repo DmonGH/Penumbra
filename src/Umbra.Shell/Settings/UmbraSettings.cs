@@ -64,6 +64,24 @@ internal sealed class UmbraSettings
     /// <summary>Where the icon row sits along the long axis (§7.1 default: start).</summary>
     public Alignment Alignment { get; set; } = Alignment.Start;
 
+    /// <summary>
+    /// How thick the bar is, in pixels at 100% scaling. Its icons, gaps and tray scale with it.
+    /// </summary>
+    /// <remarks>
+    /// The figure is a top or bottom bar's. A side bar is a sixth thicker, as it always was, because
+    /// the clock has to fit across it.
+    /// </remarks>
+    public int BarThickness { get; set; } = DefaultBarThickness;
+
+    /// <summary>Windows 11's own.</summary>
+    public const int DefaultBarThickness = (int)BarMetrics.BaseHorizontalReserved;
+
+    /// <summary>The range the file accepts. Thinner than this the clock no longer fits.</summary>
+    public const int MinBarThickness = 32;
+
+    /// <inheritdoc cref="MinBarThickness"/>
+    public const int MaxBarThickness = 72;
+
     /// <summary>Full icon extent, and the size drawn once the bar is engaged (§7.1).</summary>
     public const double FullIconSize = SlotMetrics.BaseIconExtent;
 
@@ -331,6 +349,15 @@ internal sealed class UmbraSettings
                 else Unusable(key, value);
                 break;
 
+            case "barthickness":
+                if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int thickness)
+                    && thickness is >= MinBarThickness and <= MaxBarThickness)
+                {
+                    BarThickness = thickness;
+                }
+                else Unusable(key, value);
+                break;
+
             case "dormanticonsize":
                 if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double size)
                     && size > 0 && size <= SlotMetrics.BasePitch)
@@ -520,6 +547,10 @@ internal sealed class UmbraSettings
         "# a side bar, with the clock at the bottom, and the same as start on the other edges.",
         $"alignment = {Alignment}",
         "",
+        "# Thickness of the bar in pixels at 100% scaling, 32 to 72. 48 is Windows 11's. The icons,",
+        "# the gaps and the tray scale with it.",
+        string.Create(CultureInfo.InvariantCulture, $"barThickness = {BarThickness}"),
+        "",
         "# Icon extent while dormant, at 100% scaling. Grows back to 24 on hover.",
         "# Smaller lights less of the bar: 16 gives 56% less light than 24.",
         string.Create(CultureInfo.InvariantCulture, $"dormantIconSize = {DormantIconSize}"),
@@ -586,6 +617,7 @@ internal sealed class UmbraSettings
     {
         Edge = Edge,
         Alignment = Alignment,
+        BarThickness = BarThickness,
         DormantIconSize = DormantIconSize,
         RestingBrightness = RestingBrightness,
         Motion = Motion,

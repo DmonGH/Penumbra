@@ -70,6 +70,22 @@ internal static class ClockText
         return vertical ? clock : $"{clock} {Designator(now.Hour < 12, culture)}";
     }
 
+    /// <summary>
+    /// The culture's short date pattern without its year, for a bar too thin for the whole of it.
+    /// </summary>
+    /// <remarks>
+    /// Cut out of the user's own pattern rather than using "M", which spells the month out and is
+    /// wider than what it replaces. The separators beside the year go with it.
+    /// </remarks>
+    public static string DayAndMonth(CultureInfo culture)
+    {
+        string pattern = System.Text.RegularExpressions.Regex.Replace(
+            culture.DateTimeFormat.ShortDatePattern, @"[^dM]*[yg]+[^dM]*", string.Empty).Trim();
+
+        // A pattern this did not leave a day and a month in is not one it understood.
+        return pattern.Contains('d') && pattern.Contains('M') ? pattern : "dd/MM";
+    }
+
     /// <summary>The full time for a screen reader, with AM or PM even where it is not drawn.</summary>
     public static string Spoken(DateTime now, bool twelveHour, CultureInfo culture) => twelveHour
         ? $"{now.ToString("h:mm", culture)} {Designator(now.Hour < 12, culture)}"

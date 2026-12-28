@@ -262,7 +262,7 @@
                   Width="{Binding TrayOverflowCellWidth, RelativeSource={RelativeSource AncestorType=Window}}"
                   Height="{Binding TrayOverflowCellHeight, RelativeSource={RelativeSource AncestorType=Window}}">
 
-                <Control Style="{StaticResource HolographicChip}" Margin="2,6">
+                <Control Style="{StaticResource HolographicChip}" Margin="{Binding TrayOverflowChipMargin, RelativeSource={RelativeSource AncestorType=Window}}">
                     <Control.RenderTransform>
                         <TranslateTransform X="{Binding TrayOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
                                             Y="{Binding TrayOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
@@ -1050,7 +1050,7 @@
                     </Grid.RenderTransform>
 
                     <TextBlock Text="{Binding LanguageName}"
-                               FontSize="12"
+                               FontSize="{Binding LanguageFontSize}"
                                Margin="7,0"
                                VerticalAlignment="Center"
                                HorizontalAlignment="Center"
@@ -1104,13 +1104,13 @@
                 <TextBlock x:Name="ClockTimeText"
                            Text="{Binding ClockTime}"
                            Margin="{Binding ClockTimeMargin}"
-                           FontSize="14"
+                           FontSize="{Binding ClockTimeFontSize}"
                            TextAlignment="Center"
                            Foreground="{Binding DrawnTierLevel, Converter={StaticResource ClockBrush}}" />
 
                 <TextBlock x:Name="ClockDateText"
                            Text="{Binding ClockDate}"
-                           FontSize="10"
+                           FontSize="{Binding ClockDateFontSize}"
                            TextAlignment="Center"
                            Opacity="0.75"
                            Foreground="{Binding DrawnTierLevel, Converter={StaticResource ClockBrush}}">

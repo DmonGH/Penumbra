@@ -35,7 +35,7 @@ public class SideBarChipTests
     public void The_Side_Clocks_Pane_Covers_Both_Lines_And_Fits_The_Bar()
     {
         double lines = Text("00:00:00", 14).Height + Text("10/22/2026", 10).Height;
-        Assert.True(BarWindow.SideClockHeight - 4 >= lines, $"{lines:F1} DIP of text");
+        Assert.True(BarWindow.SideClockHeightFor(1.0) - 4 >= lines, $"{lines:F1} DIP of text");
 
         double width = BarMetrics.BaseVerticalContentBand - 2 * BarWindow.SideClockChipInset;
         Assert.True(width * HoverScale <= BarMetrics.BaseVerticalContentBand);
