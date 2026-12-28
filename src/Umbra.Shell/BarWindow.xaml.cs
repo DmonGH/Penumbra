@@ -197,6 +197,9 @@ internal partial class BarWindow : AppBarWindow
             StartActive = _startMenu.IsOpen || justPressed;
             StartHighlighted = StartActive || StartButton.IsMouseOver;
 
+            // An open list in the settings window holds the mouse, and the bar would hear nothing.
+            Settings.BarHoverThroughPanels.PointerOnBar(this, _proximity.Distance <= 0.0);
+
             // Which slot owns the foreground window, for the running indicator — and, from the
             // same handle, which input language the next keystroke will be typed in.
             IntPtr foreground = GetForegroundWindow();
@@ -3444,6 +3447,7 @@ internal partial class BarWindow : AppBarWindow
         // First, before anything below closes Start: over a fullscreen application a used bar
         // stays up until a press lands off it.
         _surfacing.BarPressed();
+        Settings.BarHoverThroughPanels.BarPressed();
 
         // Until something below closes the Start menu, this press has not. Said up front because
         // two of the ways out of this method leave before that.

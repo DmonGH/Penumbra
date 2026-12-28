@@ -473,14 +473,35 @@ internal partial class SettingsWindow : Window
         ClockFormatBox.SelectedIndex = Math.Max(0, IndexOf(ClockFormatBox, _working.ClockFormat));
     }
 
-    private void PopulateAlignments()
+    /// <summary>True while the icon row's choices are being replaced, so that is not a choice.</summary>
+    private bool _showingRowChoices;
+
+    /// <summary>
+    /// Offers the icon row's places on the current edge: left or centred, and on a side bar top,
+    /// centred or bottom.
+    /// </summary>
+    internal void PopulateAlignments()
     {
-        // One setting for every edge, so each entry says what it means on a side bar too.
-        AlignmentBox.Items.Add(new Choice("Left, or bottom of a side bar", Alignment.Start));
-        AlignmentBox.Items.Add(new Choice("Left, or top of a side bar", Alignment.Top));
-        AlignmentBox.Items.Add(new Choice("Centred", Alignment.Center));
+        _showingRowChoices = true;
+        AlignmentBox.Items.Clear();
+
+        if (_working.Edge.IsVertical())
+        {
+            AlignmentBox.Items.Add(new Choice("Top", Alignment.Top));
+            AlignmentBox.Items.Add(new Choice("Centred", Alignment.Center));
+            AlignmentBox.Items.Add(new Choice("Bottom", Alignment.Start));
+        }
+        else
+        {
+            // Top draws as left here. It is kept rather than turned into Start, so a side bar moved
+            // to the bottom of the screen and back still has its icons at the top.
+            Alignment left = _working.Alignment == Alignment.Top ? Alignment.Top : Alignment.Start;
+            AlignmentBox.Items.Add(new Choice("Left", left));
+            AlignmentBox.Items.Add(new Choice("Centred", Alignment.Center));
+        }
 
         AlignmentBox.SelectedIndex = Math.Max(0, IndexOf(AlignmentBox, _working.Alignment));
+        _showingRowChoices = false;
     }
 
     private void PopulateBackground()
@@ -614,9 +635,13 @@ internal partial class SettingsWindow : Window
     /// <summary>Copies the controls into the working settings, saves, and applies what can apply.</summary>
     private void Commit()
     {
-        if (!_loaded || _applyingTheme) return;
+        if (!_loaded || _applyingTheme || _showingRowChoices) return;
 
-        if (EdgeBox.SelectedItem is Choice { Value: BarEdge edge }) _working.Edge = edge;
+        if (EdgeBox.SelectedItem is Choice { Value: BarEdge edge } && edge != _working.Edge)
+        {
+            _working.Edge = edge;
+            PopulateAlignments();
+        }
         if (AlignmentBox.SelectedItem is Choice { Value: Alignment alignment }) _working.Alignment = alignment;
         if (ThicknessBox.SelectedItem is Choice { Value: int thickness }) _working.BarThickness = thickness;
         if (BackgroundBox.SelectedItem is Choice { Value: BarBackground background }) _working.BarBackground = background;
