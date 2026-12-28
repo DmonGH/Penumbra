@@ -74,7 +74,7 @@ internal sealed class IconPipeline
     {
         IconBitmap art = ToIconBitmap(source);
 
-        TierRender appearance = TierPalette.Resolve(element, level, restingBrightness);
+        TierRender appearance = TierPalette.Resolve(element, level, restingBrightness, RestingBrightness.SeeThrough);
 
         // The monochrome layer, normalised so its P90 lands on the tier's target luminance.
         double target = Srgb.RelativeLuminance(appearance.Monochrome);

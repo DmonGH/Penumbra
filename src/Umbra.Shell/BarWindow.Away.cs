@@ -12,7 +12,7 @@ namespace Umbra.Shell;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Only the content fades. The window, its black background and its AppBar reservation stay
+/// Only the content fades, and on a see-through bar the desktop behind it. The window and its AppBar reservation stay
 /// exactly as they are, so nothing reflows (§6.3) and the first input finds the bar where it was.
 /// Once the fade completes the content is hidden as well, which stops the clock repainting a
 /// strip nobody can see (§6.6).
@@ -77,6 +77,7 @@ internal partial class BarWindow
         };
 
         ContentRoot.BeginAnimation(OpacityProperty, fade);
+        ShadeTo(1.0, AwayFade);
     }
 
     /// <summary>
@@ -115,6 +116,7 @@ internal partial class BarWindow
         // the moment the user looks, and a fade-in would be the bar arriving late.
         ContentRoot.BeginAnimation(OpacityProperty, null);
         ContentRoot.Opacity = 1.0;
+        ShadeTo(_shade, null);
         AwayContent.Restore(ContentRoot);
         _blackedOut = false;
 

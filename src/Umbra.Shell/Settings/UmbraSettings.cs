@@ -82,6 +82,20 @@ internal sealed class UmbraSettings
     /// <inheritdoc cref="MinBarThickness"/>
     public const int MaxBarThickness = 72;
 
+    /// <summary>What is behind the bar's content. Black by default, which is what the bar is for.</summary>
+    /// <remarks>
+    /// A see-through bar gives up most of the wear argument on purpose: the strip then wears with
+    /// whatever is behind it, evenly with the rest of the screen, which is what the people asking
+    /// for it want. The heatmap still records only what the bar itself draws.
+    /// </remarks>
+    public BarBackground BarBackground { get; set; } = BarBackground.Black;
+
+    /// <summary>How far a see-through bar darkens what is behind it, in percent. Unused on a black one.</summary>
+    public int BarDarkness { get; set; } = 50;
+
+    /// <summary>The darkest a see-through bar goes; past this it is the black one.</summary>
+    public const int MaxBarDarkness = 90;
+
     /// <summary>Full icon extent, and the size drawn once the bar is engaged (§7.1).</summary>
     public const double FullIconSize = SlotMetrics.BaseIconExtent;
 
@@ -358,6 +372,20 @@ internal sealed class UmbraSettings
                 else Unusable(key, value);
                 break;
 
+            case "barbackground":
+                if (TryParseName(value, out BarBackground background)) BarBackground = background;
+                else Unusable(key, value);
+                break;
+
+            case "bardarkness":
+                if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int darkness)
+                    && darkness is >= 0 and <= MaxBarDarkness)
+                {
+                    BarDarkness = darkness;
+                }
+                else Unusable(key, value);
+                break;
+
             case "dormanticonsize":
                 if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double size)
                     && size > 0 && size <= SlotMetrics.BasePitch)
@@ -551,6 +579,11 @@ internal sealed class UmbraSettings
         "# the gaps and the tray scale with it.",
         string.Create(CultureInfo.InvariantCulture, $"barThickness = {BarThickness}"),
         "",
+        "# black | transparent | frosted -- what is behind the bar. Black is the one that saves the",
+        "# panel; the others show the desktop, darkened by barDarkness percent, 0 to 90.",
+        $"barBackground = {BarBackground}",
+        string.Create(CultureInfo.InvariantCulture, $"barDarkness = {BarDarkness}"),
+        "",
         "# Icon extent while dormant, at 100% scaling. Grows back to 24 on hover.",
         "# Smaller lights less of the bar: 16 gives 56% less light than 24.",
         string.Create(CultureInfo.InvariantCulture, $"dormantIconSize = {DormantIconSize}"),
@@ -618,6 +651,8 @@ internal sealed class UmbraSettings
         Edge = Edge,
         Alignment = Alignment,
         BarThickness = BarThickness,
+        BarBackground = BarBackground,
+        BarDarkness = BarDarkness,
         DormantIconSize = DormantIconSize,
         RestingBrightness = RestingBrightness,
         Motion = Motion,

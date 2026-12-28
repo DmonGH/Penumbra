@@ -64,7 +64,7 @@ internal sealed class TierBrushConverter : IValueConverter
         (int, int) key = (RestingBrightness.CacheKey, quantised);
         if (_cache.TryGetValue(key, out SolidColorBrush? cached)) return cached;
 
-        Rgb colour = TierPalette.Resolve(Element, quantised / 128.0, percent / 100.0).Monochrome;
+        Rgb colour = TierPalette.Resolve(Element, quantised / 128.0, percent / 100.0, RestingBrightness.SeeThrough).Monochrome;
 
         // The theme's hue, at the grey's own luminance. Not the badge: it is an alert.
         if (Element != BarElement.NotificationBadge) colour = RestingBrightness.Tint.Apply(colour);
