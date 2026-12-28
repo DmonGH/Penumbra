@@ -88,6 +88,96 @@ public class SettingsPanelsTests
     });
 
     [Fact]
+    public void A_Menu_Gives_The_Mouse_Up_On_The_Bar_And_Takes_It_Back_Off_It() => OnSta(() =>
+    {
+        Border target = new() { Width = 50, Height = 20 };
+        Window window = OnScreen(target);
+        BarMenu menu = new() { PlacementTarget = target };
+        menu.Items.Add(new MenuItem { Header = "one" });
+        try
+        {
+            menu.IsOpen = true;
+            Pump();
+            Assert.Same(menu, Mouse.Captured);
+
+            BarHoverThroughPanels.PointerOnBar(this, true);
+            Pump();
+            Assert.Null(Mouse.Captured);
+            Assert.True(menu.IsOpen, "letting go of the mouse closed the menu");
+
+            BarHoverThroughPanels.PointerOnBar(this, false);
+            Pump();
+            Assert.Same(menu, Mouse.Captured);
+            Assert.True(menu.IsOpen);
+
+            BarHoverThroughPanels.PointerOnBar(this, true);
+            BarHoverThroughPanels.BarPressed();
+            Pump();
+            Assert.False(menu.IsOpen);
+            Assert.False(BarHoverThroughPanels.Yielding);
+        }
+        finally { BarHoverThroughPanels.BarPressed(); menu.IsOpen = false; window.Close(); }
+    });
+
+    /// <summary>A menu that closes by itself while the pointer is on the bar leaves nothing behind.</summary>
+    [Fact]
+    public void A_Menu_Closed_While_Yielding_Can_Be_Opened_Again() => OnSta(() =>
+    {
+        Border target = new() { Width = 50, Height = 20 };
+        Window window = OnScreen(target);
+        BarMenu menu = new() { PlacementTarget = target };
+        menu.Items.Add(new MenuItem { Header = "one" });
+        try
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                menu.IsOpen = true;
+                Pump();
+                Assert.Same(menu, Mouse.Captured);
+                BarHoverThroughPanels.PointerOnBar(this, true);
+                Assert.Null(Mouse.Captured);
+                menu.IsOpen = false;
+                Pump();
+            }
+        }
+        finally { BarHoverThroughPanels.BarPressed(); menu.IsOpen = false; window.Close(); }
+    });
+
+    [Fact]
+    public void A_Late_Closed_From_The_Last_Menu_Leaves_The_Next_One_Watched() => OnSta(() =>
+    {
+        Border target = new() { Width = 50, Height = 20 };
+        Window window = OnScreen(target);
+        BarMenu first = new() { PlacementTarget = target }, second = new() { PlacementTarget = target };
+        Rendering.ContextMenuDismisser dismisser = new();
+        try
+        {
+            dismisser.Watch(first);
+            second.IsOpen = true;
+            dismisser.Watch(second);
+            dismisser.Closed(first);
+            Assert.True(dismisser.IsWatching);
+
+            dismisser.Closed(second);
+            Assert.False(dismisser.IsWatching);
+        }
+        finally { dismisser.Release(); second.IsOpen = false; window.Close(); }
+    });
+
+    [Fact]
+    public void Every_Text_Box_In_Settings_Has_Umbras_Own_Menu() => OnSta(() =>
+    {
+        SettingsWindow window = Shown(new UmbraSettings());
+        try
+        {
+            foreach (TextBox box in new[] { window.AwaySeconds, window.BarAccentHex, window.BarTintHex, window.WindowBackgroundHex,
+                                            window.WindowTextHex, window.WindowAccentHex, window.AppHoverHex })
+                Assert.IsType<BarMenu>(box.ContextMenu);
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
     public void The_Colour_Pickers_Popup_Does_The_Same() => OnSta(() =>
     {
         Border target = new() { Width = 50, Height = 20 };

@@ -12,6 +12,11 @@
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="/Umbra;component/Rendering/MenuTheme.xaml" />
+        </ResourceDictionary.MergedDictionaries>
+
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Umbra.Text}" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -172,8 +177,19 @@
             <Setter Property="Margin" Value="0,0,0,14" />
         </Style>
 
+        <!-- In place of WPF's own, which holds the mouse and leaves the bar deaf (BarHoverThroughPanels). -->
+        <local:BarMenu x:Key="TextMenu" Style="{StaticResource DarkContextMenu}">
+            <MenuItem Header="Cut" Command="Cut" Style="{StaticResource DarkMenuItem}"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="Copy" Command="Copy" Style="{StaticResource DarkMenuItem}"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="Paste" Command="Paste" Style="{StaticResource DarkMenuItem}"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        </local:BarMenu>
+
         <!-- A colour as text, and the colour itself beside it. -->
         <Style x:Key="HexBox" TargetType="TextBox">
+            <Setter Property="ContextMenu" Value="{StaticResource TextMenu}" />
             <Setter Property="Background" Value="{DynamicResource Umbra.Surface}" />
             <Setter Property="Foreground" Value="{DynamicResource Umbra.TextStrong}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Umbra.Border}" />
@@ -243,6 +259,7 @@
         <Style x:Key="Row" TargetType="Grid">
             <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
+        </ResourceDictionary>
     </Window.Resources>
 
     <!--

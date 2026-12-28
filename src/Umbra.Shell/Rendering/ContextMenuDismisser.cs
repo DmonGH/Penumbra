@@ -47,11 +47,24 @@ internal sealed class ContextMenuDismisser
         _timer.Tick += OnTick;
     }
 
+    /// <summary>Whether a menu is open.</summary>
+    public bool IsWatching => _menu is { IsOpen: true };
+
     /// <summary>Starts watching a menu that has just opened.</summary>
     public void Watch(ContextMenu menu)
     {
         _menu = menu;
         _timer.Start();
+    }
+
+    /// <summary>Stops watching <paramref name="menu"/>, if it is still the one being watched.</summary>
+    /// <remarks>
+    /// WPF raises <c>Closed</c> late. Right-click one icon and then another, and the first menu's
+    /// arrives after the second has opened; taken for the second's, it left that one unwatched.
+    /// </remarks>
+    public void Closed(ContextMenu? menu)
+    {
+        if (ReferenceEquals(menu, _menu)) Release();
     }
 
     /// <summary>Stops watching. Safe to call for a menu that was never watched.</summary>

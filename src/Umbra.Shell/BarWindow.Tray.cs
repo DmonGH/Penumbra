@@ -141,7 +141,7 @@ internal partial class BarWindow
         ClearPanelsFor(BarPanel.None);
         DismissWindowsSurfaces();
 
-        ContextMenu menu = new()
+        ContextMenu menu = new Settings.BarMenu
         {
             Style = MenuStyle("DarkContextMenu"),
             PlacementTarget = TrayChevron,

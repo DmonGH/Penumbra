@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:appbar="clr-namespace:ManagedShell.AppBar;assembly=ManagedShell.AppBar"
         xmlns:render="clr-namespace:Umbra.Shell.Rendering"
+        xmlns:settings="clr-namespace:Umbra.Shell.Settings"
         xmlns:shell="clr-namespace:Umbra.Shell.Shell"
         xmlns:tiers="clr-namespace:Umbra.Core.Tiers;assembly=Umbra.Core"
         x:ClassModifier="internal"
@@ -349,7 +350,7 @@
     <Grid x:Name="ContentRoot" Background="Transparent">
 
         <Grid.ContextMenu>
-            <ContextMenu Style="{StaticResource DarkContextMenu}">
+            <settings:BarMenu Style="{StaticResource DarkContextMenu}">
                 <MenuItem Header="Settings" Click="OnSettingsClick" Style="{StaticResource DarkMenuItem}" />
                 <Separator Style="{StaticResource MenuSeparatorStyle}" />
                 <MenuItem Header="Refresh tray icons" Click="OnRefreshTrayClick" Style="{StaticResource DarkMenuItem}" />
@@ -358,7 +359,7 @@
                 <!-- The motion speed item follows here in Debug builds only. See AddMotionSpeedItem. -->
                 <Separator Style="{StaticResource MenuSeparatorStyle}" />
                 <MenuItem Header="Exit Umbra" Click="OnExitClick" Style="{StaticResource DarkMenuItem}" />
-            </ContextMenu>
+            </settings:BarMenu>
         </Grid.ContextMenu>
 
         <!--
@@ -664,7 +665,7 @@
                                 Its contents depend on what the application publishes in its jump
                                 list, which is read from disk and cannot be expressed here.
                             -->
-                            <ContextMenu Style="{StaticResource DarkContextMenu}" />
+                            <settings:BarMenu Style="{StaticResource DarkContextMenu}" />
                         </Grid.ContextMenu>
 
                         <!--
