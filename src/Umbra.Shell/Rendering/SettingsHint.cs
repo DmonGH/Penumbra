@@ -41,7 +41,21 @@ internal sealed class SettingsHint : Window
 
     private readonly DispatcherTimer _timer;
 
-    public SettingsHint()
+    /// <summary>How long a note that answers something the user just did stays up.</summary>
+    public static readonly TimeSpan AnswerLifetime = TimeSpan.FromSeconds(6);
+
+    /// <summary>What "Import pins from the Windows taskbar" did, including when it did nothing.</summary>
+    public static string ImportMessage(int added, int found) => (added, found) switch
+    {
+        (_, 0) => "Windows' taskbar has no pins to import",
+        (0, _) => "Your Windows pins are already on the bar",
+        (1, _) => "Added 1 pin from the Windows taskbar",
+        _ => $"Added {added} pins from the Windows taskbar",
+    };
+
+    public SettingsHint() : this(Message, Lifetime) { }
+
+    public SettingsHint(string message, TimeSpan lifetime)
     {
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
@@ -56,7 +70,7 @@ internal sealed class SettingsHint : Window
 
         // The theme's colours, by reference, so a hint up while the theme changes follows it.
         Themes.ThemeResources.EnsureFor(this);
-        TextBlock text = new() { Text = Message, FontSize = 13 };
+        TextBlock text = new() { Text = message, FontSize = 13 };
         text.SetResourceReference(TextBlock.ForegroundProperty, Themes.ThemeResources.TextItem);
 
         Border panel = new()
@@ -72,7 +86,7 @@ internal sealed class SettingsHint : Window
 
         MouseDown += (_, _) => Close();
 
-        _timer = new DispatcherTimer { Interval = Lifetime };
+        _timer = new DispatcherTimer { Interval = lifetime };
         _timer.Tick += (_, _) => Close();
         Closed += (_, _) => _timer.Stop();
 
