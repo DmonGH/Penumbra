@@ -160,6 +160,21 @@ internal static class UpdateHandover
     }
 
     /// <summary>
+    /// The bar is leaving because it was told to: Exit, Restart, or the end of the session.
+    /// </summary>
+    /// <remarks>
+    /// The old one's guard cannot tell that from a crash. Left to wait, it answered an Exit in the
+    /// first seconds after an update by starting the old version. A new version that never got a bar
+    /// up has proved nothing, however tidily it leaves, so that one is still taken back.
+    /// </remarks>
+    public static void LeaveOnPurpose(bool barWasUp) => LeaveOnPurpose(IsRunningDownload, barWasUp);
+
+    internal static void LeaveOnPurpose(bool runningDownload, bool barWasUp)
+    {
+        if (runningDownload && barWasUp) DeclareProven();
+    }
+
+    /// <summary>
     /// Puts the running download where the old exe is. False while something still runs from there,
     /// which is the old guard for a moment, or another signed-in user for longer.
     /// </summary>

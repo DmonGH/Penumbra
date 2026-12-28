@@ -412,6 +412,7 @@ public partial class App : Application
         // not be relaunched by the guard. Exit and Restart have declared already; this catches
         // every other way to Shutdown. See ExitIntent.
         ExitIntent.Declare("exit");
+        Update.UpdateHandover.LeaveOnPurpose(barWasUp: _bars.Count > 0);
 
         _settingsRequest?.Dispose();
         _settingsRequest = null;
@@ -443,6 +444,7 @@ public partial class App : Application
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         ExitIntent.Declare($"session ending ({e.ReasonSessionEnding})");
+        Update.UpdateHandover.LeaveOnPurpose(barWasUp: _bars.Count > 0);
         base.OnSessionEnding(e);
     }
 
