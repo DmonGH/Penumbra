@@ -216,9 +216,13 @@ internal static class CrashGuard
 
         // After the restore, never before: if the new bar fails to start, Explorer's taskbar is
         // already back, and if it starts, it captures the user's taskbar rather than ours.
-        ConcludeAfterBar(
+        bool relaunched = ConcludeAfterBar(
             ended, ExitIntent.WasDeclared(exitIntent), outcome, DefaultRelaunchStampPath, DateTime.UtcNow,
             () => Start("", "bar, after ending a hung one,"));
+
+        // After any ending at all, a clean exit included: the bar cannot wait for Explorer to have
+        // its taskbar back, and this process can.
+        if (!relaunched && outcome != Outcome.AnotherBarIsRunning) StartMenuPlacer.GoHome(TimeSpan.FromSeconds(1.5));
         return 0;
     }
 
