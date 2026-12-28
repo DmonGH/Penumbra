@@ -303,6 +303,9 @@ internal partial class BarWindow : AppBarWindow
         });
 
         Loaded += OnLoaded;
+
+        // Set before the window has a handle, applied once it does. A black bar needs nothing.
+        SourceInitialized += (_, _) => { if (_background != Settings.BarBackground.Black) SetBackdrop(); };
         Closed += (_, _) =>
         {
             _network.Dispose();
@@ -710,6 +713,7 @@ internal partial class BarWindow : AppBarWindow
         ApplyHoverSettings(settings);
         ApplyIconSourceSetting(settings);
         ApplyRestingBrightness(settings);
+        ApplyBackground(settings);
         ApplyClockSetting(settings);
 
         _motion?.SetEnabled(settings.Motion);
@@ -2367,6 +2371,7 @@ internal partial class BarWindow : AppBarWindow
         // Raised whether or not this call changed the factor: with a bar on every monitor the
         // first bar to apply it changes the shared value, and every other bar still has to redraw.
         RestingBrightness.Factor = settings.RestingBrightness / 100.0;
+        RestingBrightness.SeeThrough = settings.BarBackground != Settings.BarBackground.Black;
         RestingBrightness.Tint = Rendering.Themes.UmbraTheme.TintOf(settings.Theme);
         OnPropertyChanged(nameof(DrawnTierLevel));
     }

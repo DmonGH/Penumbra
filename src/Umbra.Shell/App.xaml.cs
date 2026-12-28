@@ -244,6 +244,7 @@ public partial class App : Application
             bar.ApplyHoverSettings(Settings);
             bar.ApplyIconSourceSetting(Settings);
             bar.ApplyRestingBrightness(Settings);
+            bar.ApplyBackground(Settings);
             bar.ApplyAwaySetting(Settings);
             bar.ApplyClockSetting(Settings);
 

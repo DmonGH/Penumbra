@@ -95,6 +95,18 @@ public static class TierPalette
     /// </remarks>
     public const double MinRestingBrightness = 0.1;
 
+    /// <summary>
+    /// How much more light the resting greys get on a bar that shows the desktop behind it.
+    /// </summary>
+    /// <remarks>
+    /// The §3.1 greys are chosen against black, where <c>#333333</c> is plainly visible; over a
+    /// wallpaper it is not. §2.3's budget, which is what holds them that low, is about light on
+    /// pixels that would otherwise be dark, and behind a see-through bar they are lit anyway. Six
+    /// times the light makes <c>#333333</c> about <c>#7C7C7C</c>. It never passes an element's own
+    /// Tier 2, so the bar still brightens under the pointer.
+    /// </remarks>
+    public const double SeeThroughLift = 6.0;
+
     /// <summary>Ambient-band radius in pixels at 100% scaling — Tier 1 begins here (§3).</summary>
     public const double AmbientBandPixels = 120.0;
 
@@ -181,7 +193,12 @@ public static class TierPalette
     /// exempt: it is an alert, and an alert dimmed with the rest of the bar defeats itself.
     /// </para>
     /// </remarks>
-    public static TierRender Resolve(BarElement element, double level, double restingBrightness = 1.0)
+    /// <param name="element">What is being drawn.</param>
+    /// <param name="level">The continuous tier level.</param>
+    /// <param name="restingBrightness">The user's share of the resting light.</param>
+    /// <param name="seeThrough">Whether the bar shows the desktop, where the greys get <see cref="SeeThroughLift"/>.</param>
+    public static TierRender Resolve(
+        BarElement element, double level, double restingBrightness = 1.0, bool seeThrough = false)
     {
         level = Math.Clamp(level, 0.0, 2.0);
         restingBrightness = Math.Clamp(restingBrightness, MinRestingBrightness, 1.0);
@@ -191,7 +208,7 @@ public static class TierPalette
         int upper = lower + 1;
         double fraction = level - lower;
 
-        Rgb from = Resting(element, (Tier)lower, restingBrightness);
+        Rgb from = Resting(element, (Tier)lower, restingBrightness, seeThrough);
         TierAppearance to = Appearance(element, (Tier)upper);
 
         bool blendsToChroma = to.Kind is TierAppearanceKind.FullChromaCapped or TierAppearanceKind.SystemAccent;
@@ -200,7 +217,7 @@ public static class TierPalette
 
         Rgb toColour = upper == (int)Tier.Engaged
             ? to.EffectiveColour
-            : Resting(element, (Tier)upper, restingBrightness);
+            : Resting(element, (Tier)upper, restingBrightness, seeThrough);
 
         return new TierRender(
             Srgb.Lerp(from, toColour, fraction),
@@ -208,14 +225,29 @@ public static class TierPalette
             UsesSystemAccent: false);
     }
 
-    /// <summary>A resting tier's colour at the user's brightness.</summary>
-    private static Rgb Resting(BarElement element, Tier tier, double brightness)
+    /// <summary>A resting tier's colour at the user's brightness, lifted on a see-through bar.</summary>
+    private static Rgb Resting(BarElement element, Tier tier, double brightness, bool seeThrough)
     {
         Rgb colour = Appearance(element, tier).EffectiveColour;
 
         // Exactly the table at 1, so the default draws byte-for-byte what it always did.
-        if (brightness >= 1.0 || element == BarElement.NotificationBadge) return colour;
+        if (element == BarElement.NotificationBadge) return colour;
+        if (!seeThrough) return brightness >= 1.0 ? colour : Srgb.Scale(colour, brightness);
 
-        return Srgb.Scale(colour, brightness);
+        double light = Srgb.RelativeLuminance(colour);
+        if (light <= 0.0)
+        {
+            // Hidden at rest means unlit, which over a desktop is a black mark. The running line is
+            // shown there instead, at its ambient grey.
+            colour = Appearance(element, Tier.Ambient).EffectiveColour;
+            light = Srgb.RelativeLuminance(colour);
+            if (light <= 0.0) return colour;
+        }
+
+        TierAppearance engaged = Appearance(element, Tier.Engaged);
+        double ceiling = engaged.Kind == TierAppearanceKind.Solid
+            ? Srgb.RelativeLuminance(engaged.EffectiveColour)
+            : Tier2LuminanceCap;
+        return Srgb.Scale(colour, brightness * Math.Min(SeeThroughLift, ceiling / light));
     }
 }

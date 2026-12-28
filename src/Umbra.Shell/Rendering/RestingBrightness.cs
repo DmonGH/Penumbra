@@ -44,5 +44,8 @@ internal static class RestingBrightness
     public static int TintGeneration { get; private set; }
 
     /// <summary>The look the caches key on: brightness and tint together.</summary>
-    public static int CacheKey => TintGeneration * 1000 + Percent;
+    public static int CacheKey => TintGeneration * 1000 + Percent + (SeeThrough ? 500 : 0);
+
+    /// <summary>Whether the bar shows the desktop, where the resting greys have to be brighter to be seen.</summary>
+    public static bool SeeThrough { get; set; }
 }

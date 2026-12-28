@@ -64,6 +64,7 @@ internal partial class SettingsWindow : Window
         PopulateEdges();
         PopulateAlignments();
         PopulateThickness();
+        PopulateBackground();
         PopulateAway();
         PopulateClockFormats();
         PopulateMonitors();
@@ -94,6 +95,8 @@ internal partial class SettingsWindow : Window
         EdgeBox.SelectionChanged += (_, _) => Commit();
         AlignmentBox.SelectionChanged += (_, _) => Commit();
         ThicknessBox.SelectionChanged += (_, _) => Commit();
+        BackgroundBox.SelectionChanged += (_, _) => Commit();
+        Darkness.ValueChanged += (_, _) => Commit();
         AwayBox.SelectionChanged += (_, _) => OnAwayChosen();
         AwaySeconds.TextChanged += (_, _) => Commit();
         ClockFormatBox.SelectionChanged += (_, _) => Commit();
@@ -480,6 +483,26 @@ internal partial class SettingsWindow : Window
         AlignmentBox.SelectedIndex = Math.Max(0, IndexOf(AlignmentBox, _working.Alignment));
     }
 
+    private void PopulateBackground()
+    {
+        BackgroundBox.Items.Add(new Choice("Black", BarBackground.Black));
+        BackgroundBox.Items.Add(new Choice("Transparent", BarBackground.Transparent));
+        BackgroundBox.Items.Add(new Choice("Frosted glass", BarBackground.Frosted));
+        BackgroundBox.SelectedIndex = Math.Max(0, IndexOf(BackgroundBox, _working.BarBackground));
+
+        Darkness.Maximum = UmbraSettings.MaxBarDarkness;
+        Darkness.Value = _working.BarDarkness;
+        UpdateDarkness();
+    }
+
+    /// <summary>The darkness means nothing on a black bar, so its slider is off there.</summary>
+    private void UpdateDarkness()
+    {
+        bool seeThrough = _working.BarBackground != BarBackground.Black;
+        Darkness.IsEnabled = seeThrough;
+        DarknessReadout.Text = seeThrough ? $"{_working.BarDarkness}% darker" : "black";
+    }
+
     /// <summary>
     /// The sizes on offer, plus whatever a hand-edited file holds, so opening the window never
     /// changes it.
@@ -596,6 +619,9 @@ internal partial class SettingsWindow : Window
         if (EdgeBox.SelectedItem is Choice { Value: BarEdge edge }) _working.Edge = edge;
         if (AlignmentBox.SelectedItem is Choice { Value: Alignment alignment }) _working.Alignment = alignment;
         if (ThicknessBox.SelectedItem is Choice { Value: int thickness }) _working.BarThickness = thickness;
+        if (BackgroundBox.SelectedItem is Choice { Value: BarBackground background }) _working.BarBackground = background;
+        _working.BarDarkness = (int)Math.Round(Darkness.Value);
+        UpdateDarkness();
         if (MonitorBox.SelectedItem is Choice { Value: string monitor }) _working.Monitor = monitor;
 
         _working.DormantIconSize = Math.Round(IconSize.Value);

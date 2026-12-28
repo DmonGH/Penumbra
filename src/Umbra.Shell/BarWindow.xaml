@@ -338,6 +338,14 @@
         is the only way out of the process, and needing Task Manager to stop a shell replacement
         that has hidden your taskbar is not an acceptable first-run experience.
     -->
+    <Grid>
+    <!--
+        The black behind the content. Opaque on a black bar; on a see-through one it is how far the
+        desktop is darkened (BarWindow.Background.cs). Outside ContentRoot, so the content can fade
+        away while this closes over the desktop, and so the wear sampler never reads it as content.
+    -->
+    <Rectangle x:Name="BarShade" Fill="Black" IsHitTestVisible="False" />
+
     <Grid x:Name="ContentRoot" Background="Transparent">
 
         <Grid.ContextMenu>
@@ -1271,6 +1279,7 @@
                 </ItemsControl>
             </Border>
         </Popup>
+    </Grid>
     </Grid>
 
 </appbar:AppBarWindow>

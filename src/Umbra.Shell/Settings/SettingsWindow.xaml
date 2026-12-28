@@ -386,6 +386,31 @@
                             <ComboBox Grid.Column="1" x:Name="ThicknessBox" AutomationProperties.Name="Bar thickness" />
                         </Grid>
 
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Background" />
+                            <ComboBox Grid.Column="1" x:Name="BackgroundBox" AutomationProperties.Name="Background" />
+                        </Grid>
+
+                        <Grid Style="{StaticResource Row}" Margin="0,0,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Darken it by" />
+                            <Slider Grid.Column="1" x:Name="Darkness" VerticalAlignment="Center"
+                                    Minimum="0" Maximum="90" TickFrequency="5" IsSnapToTickEnabled="True"
+                                    AutomationProperties.Name="Background darkness" />
+                            <TextBlock Grid.Column="2" x:Name="DarknessReadout"
+                                       MinWidth="104" TextAlignment="Right" FontFamily="Consolas" FontSize="11" />
+                        </Grid>
+                        <TextBlock Style="{StaticResource Hint}" Margin="140,2,0,14"
+                                   Text="Only black rests the panel. The others show your desktop, so that strip wears like the rest of the screen." />
+
                         <Grid Style="{StaticResource Row}" Margin="0,0,0,2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="140" />
