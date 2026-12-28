@@ -231,8 +231,10 @@ internal partial class BarWindow : AppBarWindow
         // because the slot handler runs first and this must not depend on what it does.
         AddHandler(
             ContextMenuOpeningEvent,
-            new ContextMenuEventHandler((_, _) =>
+            new ContextMenuEventHandler((_, e) =>
             {
+                // OriginalSource: seen from the window, Source is the whole row rather than the icon.
+                PlaceMenuBesideSideBar(e.OriginalSource as DependencyObject);
                 ClearPanelsFor(BarPanel.ContextMenu);
                 DismissWindowsSurfaces();
             }),
@@ -506,6 +508,7 @@ internal partial class BarWindow : AppBarWindow
             {
                 second.Stop();
                 TrayRefresh.Broadcast("after startup");
+                AskForMissingTrayIcons();
             };
             second.Start();
         }
@@ -667,15 +670,77 @@ internal partial class BarWindow : AppBarWindow
     }
 #endif
 
+    /// <summary>
+    /// On a side bar, opens the menu of <paramref name="source"/> off the bar, level with the
+    /// pointer, instead of at the pointer, where it covered the icons beside the one clicked.
+    /// </summary>
+    /// <remarks>A top or bottom bar's menus already open away from it, because Windows keeps them on screen.</remarks>
+    private void PlaceMenuBesideSideBar(DependencyObject? source)
+    {
+        while (source is not null and not FrameworkElement { ContextMenu: not null }) source = VisualTreeHelper.GetParent(source);
+        if (source is not FrameworkElement owner) return;
+
+        // Through the owner, not the menu: opening one from a right-click, WPF reads where it goes
+        // from here and passes over what is set on the menu itself.
+        (PlacementMode mode, System.Windows.Rect at) = MenuPlacement(owner);
+        ContextMenuService.SetPlacementTarget(owner, owner);
+        ContextMenuService.SetPlacement(owner, mode);
+        ContextMenuService.SetPlacementRectangle(owner, at);
+    }
+
+    private (PlacementMode Mode, System.Windows.Rect At) MenuPlacement(FrameworkElement owner) => IsVertical
+        ? (TooltipPlacement, new System.Windows.Rect(0, Mouse.GetPosition(owner).Y, owner.ActualWidth, 1))
+        : (PlacementMode.MousePoint, System.Windows.Rect.Empty);
+
+    /// <inheritdoc cref="PlaceMenuBesideSideBar(DependencyObject?)"/>
+    private void PlaceMenuBesideSideBar(ContextMenu menu, FrameworkElement owner)
+    {
+        menu.PlacementTarget = owner;
+        (menu.Placement, menu.PlacementRectangle) = MenuPlacement(owner);
+    }
+
     /// <summary>How long after startup the bar asks for notification icons a second time.</summary>
     private static readonly TimeSpan TrayRefreshDelay = TimeSpan.FromSeconds(5);
 
-    private void OnRefreshTrayClick(object sender, RoutedEventArgs e) => TrayRefresh.Broadcast("menu");
+    private void OnRefreshTrayClick(object sender, RoutedEventArgs e)
+    {
+        TrayRefresh.Broadcast("menu");
+        AskForMissingTrayIcons();
+    }
 
-    private void OnImportWindowsPinsClick(object sender, RoutedEventArgs e) =>
-        ((App)Application.Current).ImportWindowsPins();
+    /// <summary>
+    /// Once the broadcast has had time to be answered, asks the applications that did not answer it
+    /// directly, and logs who they are. See <see cref="MissingTrayIcons"/>.
+    /// </summary>
+    private async void AskForMissingTrayIcons()
+    {
+        if (_notificationArea is null) return;
 
-        private void OnHeatmapClick(object sender, RoutedEventArgs e)
+        try
+        {
+            foreach (bool ask in (bool[])[true, false])
+            {
+                await Task.Delay(MissingTrayIcons.AnswerTime);
+                if (_notificationArea is null) return;
+
+                string[] here = [.. _notificationArea.TrayIcons.Select(icon => icon.Path ?? string.Empty)];
+                await Task.Run(() => MissingTrayIcons.Check(here, ask));
+            }
+        }
+        catch (Exception e)
+        {
+            // Nothing awaits this, and a tray icon is not worth the bar.
+            BringUpLog.Write(e, "tray: looking for missing icons");
+        }
+    }
+
+    private void OnImportWindowsPinsClick(object sender, RoutedEventArgs e)
+    {
+        (int added, int found) = ((App)Application.Current).ImportWindowsPins();
+        ShowNote(SettingsHint.ImportMessage(added, found));
+    }
+
+    private void OnHeatmapClick(object sender, RoutedEventArgs e)
     {
         if (_wear is null) return;
 
@@ -851,6 +916,9 @@ internal partial class BarWindow : AppBarWindow
             $"extent {updated.ReservedExtent} -> {Left},{Top} {Width}x{Height}"));
     }
 
+    private const int WmMouseActivate = 0x0021;
+    private static readonly IntPtr MaNoActivate = new(3);
+
     private static readonly int TaskbarCreatedMessage = (int)RegisterWindowMessage("TaskbarCreated");
 
     private readonly ShellHost _host;
@@ -874,6 +942,15 @@ internal partial class BarWindow : AppBarWindow
     /// <inheritdoc />
     protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // WS_EX_NOACTIVATE keeps a click on the bar from bringing Umbra forward, but not from moving
+        // the front from one of its own windows to another: with Settings in front, any click on the
+        // bar took the keyboard off it. Refused here, which covers both.
+        if (msg == WmMouseActivate)
+        {
+            handled = true;
+            return MaNoActivate;
+        }
+
         if (msg == TaskbarCreatedMessage && TaskbarCreatedMessage != 0 && _explorerWatch is not null)
         {
             uint shell = ExplorerRestartWatch.ShellProcessId();
@@ -3606,9 +3683,10 @@ internal partial class BarWindow : AppBarWindow
     {
         DispatcherTimer timer = new(DispatcherPriority.Background)
         {
-            // 10 Hz, and only while the flyout is open. §6.6 is about not adding standing
-            // wake-ups; this one exists for as long as a panel the user opened is on screen.
-            Interval = TimeSpan.FromMilliseconds(100),
+            // 50 Hz, and only while the flyout is open. §6.6 is about not adding standing
+            // wake-ups; this one exists for as long as a panel the user opened is on screen. At
+            // 10 Hz a 50 ms tap, which a touchpad makes, fell between two looks one time in five.
+            Interval = TimeSpan.FromMilliseconds(20),
         };
 
         // <b>Closed by a click away from it, not by the pointer leaving it.</b> It used to close
@@ -4682,6 +4760,7 @@ internal partial class BarWindow : AppBarWindow
             PlacementTarget = anchor,
             Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint,
         };
+        PlaceMenuBesideSideBar(menu, anchor);
 
         foreach (SpeakerMenu.Entry entry in SpeakerMenu.Entries)
         {

@@ -521,8 +521,8 @@ public partial class App : Application
     /// Brings Windows' taskbar pins over to every bar, adding those not already pinned to the end.
     /// The bar menu's "Import pins from the Windows taskbar".
     /// </summary>
-    /// <returns>How many pins the first bar gained.</returns>
-    internal int ImportWindowsPins()
+    /// <returns>How many pins the first bar gained, of how many Windows has.</returns>
+    internal (int Added, int Found) ImportWindowsPins()
     {
         IReadOnlyList<Tasks.PinnedApp> windows = Tasks.WindowsTaskbarPins.Import();
 
@@ -536,7 +536,7 @@ public partial class App : Application
         }
 
         BringUpLog.Write($"menu: imported {Math.Max(added, 0)} of {windows.Count} pin(s) from Windows' taskbar");
-        return Math.Max(added, 0);
+        return (Math.Max(added, 0), windows.Count);
     }
 
     /// <summary>The live settings, shared with the settings window.</summary>

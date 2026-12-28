@@ -147,6 +147,7 @@ internal partial class BarWindow
             PlacementTarget = TrayChevron,
             Placement = PlacementMode.MousePoint,
         };
+        PlaceMenuBesideSideBar(menu, TrayChevron);
 
         int onBar = BarTrayIcons?.Cast<object>().Count() ?? 0;
         int inMenu = OverflowTrayIcons?.Cast<object>().Count() ?? 0;

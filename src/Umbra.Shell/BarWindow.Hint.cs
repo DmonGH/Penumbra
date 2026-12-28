@@ -34,19 +34,28 @@ internal partial class BarWindow
                 return;
             }
 
-            _settingsHint = new SettingsHint();
-            _settingsHint.Closed += (_, _) =>
-            {
-                PreviewMouseDown -= DismissSettingsHint;
-                _settingsHint = null;
-            };
-            PreviewMouseDown += DismissSettingsHint;
-
-            _settingsHint.ShowBeside(new Rect(Left, Top, ActualWidth, ActualHeight), Metrics.Edge);
+            ShowNote(new SettingsHint());
             markShown();
             BringUpLog.Write("settings hint: shown once; it will not appear again");
         };
         delay.Start();
+    }
+
+    /// <summary>Says something briefly beside the bar, in answer to what the user just did.</summary>
+    private void ShowNote(string message) => ShowNote(new SettingsHint(message, SettingsHint.AnswerLifetime));
+
+    private void ShowNote(SettingsHint note)
+    {
+        _settingsHint?.Close();
+
+        _settingsHint = note;
+        note.Closed += (_, _) =>
+        {
+            PreviewMouseDown -= DismissSettingsHint;
+            if (ReferenceEquals(_settingsHint, note)) _settingsHint = null;
+        };
+        PreviewMouseDown += DismissSettingsHint;
+        note.ShowBeside(new Rect(Left, Top, ActualWidth, ActualHeight), Metrics.Edge);
     }
 
     /// <summary>Any press on the bar ends the note, including the right-click it is asking for.</summary>
