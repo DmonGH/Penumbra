@@ -96,7 +96,10 @@ internal sealed class ExplorerTaskbarState : ITaskbarState
 
     private const string AlignmentValue = "TaskbarAl";
 
-    public int? GetAlignment()
+    public int? GetAlignment() => ReadAlignment();
+
+    /// <inheritdoc cref="ITaskbarState.GetAlignment"/>
+    public static int? ReadAlignment()
     {
         try
         {

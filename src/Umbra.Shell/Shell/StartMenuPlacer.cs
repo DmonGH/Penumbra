@@ -172,6 +172,7 @@ internal sealed class StartMenuPlacer
             (int dx, int dy) = (info.Work.Left - at.Left, info.Work.Bottom - at.Bottom);
             bool moved = Shift(start, at, dx, dy);
             BringUpLog.Write($"start menu: put back by {dx},{dy}, ok={moved}");
+            SendSearchHome(info);
         }
 
         try { System.IO.File.Delete(markerPath); }
@@ -179,6 +180,24 @@ internal sealed class StartMenuPlacer
         {
             BringUpLog.Write(e, "start menu: could not clear its marker");
         }
+    }
+
+    /// <summary>
+    /// The search results are a window of their own, and need the same. Left beside a top bar they
+    /// stayed there, over Windows' own taskbar, because taking that bar away does not change the
+    /// height of the work area.
+    /// </summary>
+    private static void SendSearchHome(MonitorInfo screen)
+    {
+        IntPtr search = Find(SearchHost);
+        if (search == IntPtr.Zero || !GetWindowRect(search, out PixelRect results)) return;
+
+        (int dx, int dy) = StartMenuPlacement.SearchHome(
+            screen.Monitor, screen.Work, results, ExplorerTaskbarState.ReadAlignment());
+        if (dx == 0 && dy == 0) return;
+
+        bool moved = Shift(search, results, dx, dy);
+        BringUpLog.Write($"start menu: search put back by {dx},{dy}, ok={moved}");
     }
 
     /// <summary>Written before the first move, so a bar that dies in the middle of one is still tidied up after.</summary>

@@ -48,6 +48,33 @@ public class StartMenuPlacementTests
         Assert.Equal((left, 72), (results.Left + dx, results.Top + dy));
     }
 
+    /// <summary>
+    /// Measured: after a top bar had gone the results stayed at 0,72, over Windows' own taskbar,
+    /// where Windows itself has them at 0,307.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 528)]
+    [InlineData(null, 528)]
+    public void Search_Results_Go_Home_When_The_Bar_Has_Gone(int? taskbarAl, int left)
+    {
+        PixelRect screen = new(0, 0, 2256, 1504), work = new(0, 0, 2256, 1432), results = new(0, 72, 1200, 1197);
+        (int dx, int dy) = StartMenuPlacement.SearchHome(screen, work, results, taskbarAl);
+        PixelRect home = results.Moved(dx, dy);
+        Assert.Equal((left, 307, 1432), (home.Left, home.Top, home.Bottom));
+        Assert.Equal((0, 0), StartMenuPlacement.SearchHome(screen, work, home, taskbarAl));
+    }
+
+    /// <summary>With Windows' own taskbar on another edge, or no results window yet, nothing is guessed.</summary>
+    [Fact]
+    public void Search_Results_Are_Left_Alone_Where_Their_Place_Is_Not_Known()
+    {
+        PixelRect screen = new(0, 0, 2256, 1504), results = new(0, 72, 1200, 1197);
+        Assert.Equal((0, 0), StartMenuPlacement.SearchHome(screen, new(0, 72, 2256, 1504), results, 0));
+        Assert.Equal((0, 0), StartMenuPlacement.SearchHome(screen, new(84, 0, 2256, 1504), results, 0));
+        Assert.Equal((0, 0), StartMenuPlacement.SearchHome(screen, new(0, 0, 2256, 1432), new(0, 0, 1, 1), 0));
+    }
+
     /// <summary>The menu is lined up inside its window by Windows, so there it is the window that goes home.</summary>
     [Fact]
     public void Along_The_Top_The_Menus_Window_Goes_Home()

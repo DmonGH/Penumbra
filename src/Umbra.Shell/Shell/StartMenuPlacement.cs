@@ -29,6 +29,23 @@ internal static class StartMenuPlacement
     public static bool IsWindowsOwn(BarMetrics bar) => bar.Edge == BarEdge.Bottom && bar.Scale == 1.0;
 
     /// <summary>
+    /// How far the search results are from where Windows has them with its own taskbar at the bottom:
+    /// on the taskbar, at the left or in the middle as <c>TaskbarAl</c> says, absent meaning the middle.
+    /// </summary>
+    /// <remarks>
+    /// Their window is not the size of the work area, as Start's is, so its place has to be worked
+    /// out. Windows' own taskbar can be on another edge since 26H2; nobody has measured the place
+    /// there, so nothing is moved.
+    /// </remarks>
+    public static (int Dx, int Dy) SearchHome(PixelRect screen, PixelRect work, PixelRect results, int? taskbarAl)
+    {
+        if (results.Width <= 1) return (0, 0);
+        if ((work.Left, work.Top, work.Right) != (screen.Left, screen.Top, screen.Right)) return (0, 0);
+
+        return Move(new BarMetrics(BarEdge.Bottom, App.AlignmentFromWindows(taskbarAl)), work, results, 0);
+    }
+
+    /// <summary>
     /// How far to move something from where it is to where it belongs.
     /// </summary>
     /// <param name="bar">The bar's edge and row.</param>
