@@ -657,4 +657,50 @@ public class ExplorerStateGuardTests : IDisposable
         Assert.False(guard.WatchingForLateSave);
         Assert.False(taskbar.Watching);
     }
+
+    /// <summary>
+    /// An update: the taskbar stays hidden from one version to the next, and the user's own state
+    /// still comes back at the end of the second.
+    /// </summary>
+    [Fact]
+    public void A_Handover_Never_Shows_The_Taskbar_And_Never_Loses_The_Users_State()
+    {
+        FakeTaskbar taskbar = new(NativeMethods.ABState.Default, alignment: 1);
+        ExplorerStateGuard old = new(taskbar, _statePath);
+        old.Capture();
+        old.ApplyAlignment(0);
+        taskbar.SetState(NativeMethods.ABState.AutoHide);
+        taskbar.Hidden = true;
+        int calls = taskbar.SetStateCalls;
+
+        old.HandOver();
+        old.Restore(); // On its way out, as every exit calls it.
+
+        Assert.True(taskbar.Hidden);
+        Assert.Equal(calls, taskbar.SetStateCalls);
+
+        ExplorerStateGuard next = new(taskbar, _statePath);
+        next.Capture(handedOver: true);
+
+        Assert.Equal(calls, taskbar.SetStateCalls);
+        Assert.False(next.RecoveredFromUncleanExit);
+
+        next.Restore();
+        Assert.False(taskbar.Hidden);
+        Assert.Equal(NativeMethods.ABState.Default, taskbar.State);
+        Assert.Equal(1, taskbar.Alignment);
+        Assert.False(File.Exists(_statePath));
+    }
+
+    /// <summary>The old version died instead of handing over, and its own handlers put things back.</summary>
+    [Fact]
+    public void A_Handover_That_Left_No_Record_Is_An_Ordinary_Start()
+    {
+        FakeTaskbar taskbar = new(NativeMethods.ABState.Default, alignment: 1);
+        ExplorerStateGuard guard = new(taskbar, _statePath);
+        guard.Capture(handedOver: true);
+
+        Assert.Equal(NativeMethods.ABState.Default, guard.OriginalState);
+        Assert.Equal(1, guard.OriginalAlignment);
+    }
 }

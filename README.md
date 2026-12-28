@@ -202,6 +202,14 @@ takes its place. **Right-click an empty part of the bar** for **Settings**, the 
 your own account's startup programs, where Task Manager's *Startup apps* page can also switch it
 off.
 
+**It tells you when there is a new version, and updates when you say so** (from 0.8.0). Press
+*Update now* and Umbra downloads it, checks that it is signed by the same publisher and swaps it in,
+with your settings kept. If the new version does not start, the old one comes back. The zip, winget
+and self-built copies get a link to the download page instead. To find out, Umbra asks GitHub once
+a day which release is the newest. That is the only time it goes online by itself, it sends nothing
+about you or your PC, and GitHub sees your IP address as any website does. Settings → *Updates*
+turns it off.
+
 ## Getting your Windows taskbar back
 
 **To stop using it for now:** right-click the bar → **Exit Umbra**. Your normal taskbar comes
@@ -211,7 +219,7 @@ back within a second or two, set up the way it was before.
 
 1. Right-click the bar → **Settings** → untick *Start Umbra when I sign in*.
 2. Right-click the bar → **Exit Umbra**, and check your normal taskbar is back.
-3. Delete `Umbra-…-win-x64.exe` (or the folder you unzipped).
+3. Delete `Umbra.exe`, called `Umbra-…-win-x64.exe` up to 0.7.0 (or the folder you unzipped).
 4. Delete the folder `%LOCALAPPDATA%\Umbra` — paste that into File Explorer's address bar to get
    there. It holds your settings, pins, the wear history and a log. **Do this step last, and
    never while your taskbar is missing:** while Umbra is running, or after it crashed, that
@@ -219,7 +227,7 @@ back within a second or two, set up the way it was before.
    Umbra uses to put it back.
 
 Umbra installs nothing else: no service, no Start menu entry, no shortcuts. The one-file download
-also unpacks some of its own runtime into `%TEMP%\.net\Umbra-…-win-x64` the first time it runs;
+also unpacks some of its own runtime into `%TEMP%\.net\Umbra` (or `Umbra-…-win-x64`) the first time it runs;
 that folder can go too.
 
 If you already deleted the file without step 1, the leftover sign-in entry does nothing. Task

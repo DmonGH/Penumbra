@@ -203,7 +203,10 @@ $standalone = Join-Path $out "standalone"
     -o $standalone --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw "standalone publish failed" }
 
-$exe = Join-Path $out "Umbra-$Version-win-x64.exe"
+# Plainly Umbra.exe, without the version: Umbra updates itself in place and keeps whatever name the
+# user's copy has, and a file called Umbra-0.8.0 with 0.9.0 in it would mislead. The updater looks
+# for this name (ReleaseFeed.IsStandalone), so renaming it here would leave every copy un-updated.
+$exe = Join-Path $out "Umbra.exe"
 Move-Item (Join-Path $standalone "Umbra.exe") $exe -Force
 Remove-Item -Recurse -Force $standalone
 

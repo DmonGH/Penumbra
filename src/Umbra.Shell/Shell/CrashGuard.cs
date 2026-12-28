@@ -207,10 +207,12 @@ internal static class CrashGuard
 
         bool ended = WaitForBar(barId);
 
-        Outcome outcome = RecoverIfOrphaned(
-            lockName: null,
-            statePath: null,
-            taskbar: () => new OrphanedTaskbarState(new ExplorerTaskbarState(new ExplorerHelper())));
+        // A bar that left for a newer version left Explorer's taskbar hidden for it on purpose, so
+        // this comes before the restore. If that version does not last, everything is put back and
+        // the old one started again. See UpdateHandover.
+        if (Update.UpdateHandover.GuardNewBar(barId, TakeBack) != Update.UpdateHandover.Handover.None) return 0;
+
+        Outcome outcome = Recover();
 
         BringUpLog.Write($"crash guard: bar {barId} has gone; {Describe(outcome)}");
 
@@ -224,6 +226,17 @@ internal static class CrashGuard
         // its taskbar back, and this process can.
         if (!relaunched && outcome != Outcome.AnotherBarIsRunning) StartMenuPlacer.GoHome(TimeSpan.FromSeconds(1.5));
         return 0;
+    }
+
+    private static Outcome Recover() => RecoverIfOrphaned(
+        lockName: null,
+        statePath: null,
+        taskbar: () => new OrphanedTaskbarState(new ExplorerTaskbarState(new ExplorerHelper())));
+
+    private static bool TakeBack(string arguments)
+    {
+        BringUpLog.Write($"crash guard: the new version has gone; {Describe(Recover())}");
+        return Start(arguments, "the previous version");
     }
 
     /// <summary>What the guard does about a bar that has gone, as far as starting another.</summary>

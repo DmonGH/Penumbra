@@ -33,6 +33,7 @@ public partial class App : Application
     private string[] _args = [];
     private SettingsRequest? _settingsRequest;
     private Settings.SettingsWindow? _settingsWindow;
+    private Update.HandoverCurtain? _curtain;
     private UmbraSettings _launchSettings = new();
 
     /// <summary>
@@ -77,6 +78,7 @@ public partial class App : Application
             TrayChoice,
             _launchSettings.Tray ? () => _bar?.TrayIconRows() ?? [] : null,
             () => _bar?.DrawnTrayRow() ?? []);
+        if (_updates is not null) _settingsWindow.AttachUpdates(_updates);
         _settingsWindow.ShowInFront();
     }
 
@@ -97,6 +99,9 @@ public partial class App : Application
             BringUpLog.Write(args.Exception, "unobserved task exception; the bar carries on");
 
         _args = e.Args;
+#if DEBUG
+        ReadUpdateFlags(e.Args);
+#endif
         BringUpLog.Write("--- startup ---");
 
         // A restart from the settings window hands us the outgoing process to wait on. Without
@@ -174,7 +179,8 @@ public partial class App : Application
         // ShellHost.StartMenuAlignmentFor.
         _host = new ShellHost(
             enableTray: Settings.Tray,
-            startMenuAlignment: ShellHost.StartMenuAlignmentFor(Settings.Edge, Settings.Alignment));
+            startMenuAlignment: ShellHost.StartMenuAlignmentFor(Settings.Edge, Settings.Alignment),
+            handedOver: Update.HandoverCurtain.IsTakeOver(e.Args));
 
         if (_host.RecoveredFromUncleanExit)
             BringUpLog.Write("recovered Explorer taskbar state from a previous unclean exit");
@@ -253,6 +259,7 @@ public partial class App : Application
             // state than none, because Explorer's taskbar stays suppressed either way.
             bar.Closed += (_, _) => Shutdown();
             bar.Show();
+            _curtain?.KeepOnTop();
 
             _bars.Add(bar);
             LogGeometry(metrics, bar, screen);
@@ -264,6 +271,11 @@ public partial class App : Application
 
         // Once per install, on the primary bar only: where the settings are. See SettingsHint.
         _bar?.OfferSettingsHint(Settings.SettingsHintShown, MarkSettingsHintShown);
+
+        StartUpdates();
+
+        // Once the new bar has drawn itself, and its icons have had a moment to arrive.
+        if (_curtain is not null) After(TimeSpan.FromMilliseconds(700), () => _curtain?.Drop());
 
         if (_bars.Count > 1)
             BringUpLog.Write($"bars on {_bars.Count} monitors; the tray is on the primary only");
@@ -556,7 +568,7 @@ public partial class App : Application
     /// <summary>Starts a replacement and shuts this bar down. False if the replacement could not be started.</summary>
     private bool TryRestart()
     {
-        string? exe = Environment.ProcessPath;
+        string? exe = Update.UpdateHandover.RestartPath;
         if (string.IsNullOrEmpty(exe))
         {
             BringUpLog.Write("restart requested but the process path is unknown");
@@ -568,6 +580,7 @@ public partial class App : Application
         for (int i = 0; i < _args.Length; i++)
         {
             if (string.Equals(_args[i], "--wait-for", StringComparison.OrdinalIgnoreCase)) { i++; continue; }
+            if (_args[i] == Update.HandoverCurtain.Flag) { i++; continue; }
             args.Add(_args[i]);
         }
 
@@ -596,12 +609,16 @@ public partial class App : Application
 
     /// <summary>Blocks until the process named by <c>--wait-for</c> has exited.</summary>
     /// <returns>True when a wait token was present, i.e. this launch is a restart.</returns>
-    private static bool WaitForPreviousInstance(string[] args)
+    private bool WaitForPreviousInstance(string[] args)
     {
         for (int i = 0; i < args.Length - 1; i++)
         {
             if (!string.Equals(args[i], "--wait-for", StringComparison.OrdinalIgnoreCase)) continue;
             if (!int.TryParse(args[i + 1], out int processId)) continue;
+
+            // When the predecessor is an older version, it stays up until it hears this.
+            _curtain = Update.HandoverCurtain.RaiseFrom(args);
+            Update.UpdateHandover.DeclareReady(processId);
 
             try
             {
