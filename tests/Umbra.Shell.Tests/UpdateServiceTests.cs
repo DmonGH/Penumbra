@@ -279,6 +279,23 @@ public sealed class UpdateServiceTests : IDisposable
         finally { lives.Kill(entireProcessTree: true); }
     }
 
+    /// <summary>
+    /// Found live: Exit two seconds after an update brought the old version back, because its guard
+    /// took the exit for a crash.
+    /// </summary>
+    [Fact]
+    public void Leaving_On_Purpose_Is_Not_Dying_Unless_No_Bar_Ever_Came_Up()
+    {
+        using EventWaitHandle proven = new(false, EventResetMode.ManualReset, UpdateHandover.ProvenName(Environment.ProcessId));
+
+        UpdateHandover.LeaveOnPurpose(runningDownload: true, barWasUp: false);
+        UpdateHandover.LeaveOnPurpose(runningDownload: false, barWasUp: true);
+        Assert.False(proven.WaitOne(0));
+
+        UpdateHandover.LeaveOnPurpose(runningDownload: true, barWasUp: true);
+        Assert.True(proven.WaitOne(0));
+    }
+
     /// <summary>Explorer's taskbar is hidden for it all this time, so it cannot be waited on for good.</summary>
     [Fact]
     public void A_New_Version_That_Hangs_Is_Ended_And_The_Old_One_Comes_Back()
