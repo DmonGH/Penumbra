@@ -724,8 +724,8 @@
                             on (§5.2, §6.1).
                         -->
                         <Image x:Name="SlotIcon"
-                               Width="{Binding IconExtent, RelativeSource={RelativeSource AncestorType=Window}}"
-                               Height="{Binding IconExtent, RelativeSource={RelativeSource AncestorType=Window}}"
+                               Width="{Binding RowIconExtent, RelativeSource={RelativeSource AncestorType=Window}}"
+                               Height="{Binding RowIconExtent, RelativeSource={RelativeSource AncestorType=Window}}"
                                RenderOptions.BitmapScalingMode="HighQuality"
                                RenderTransformOrigin="0.5,0.5">
 
@@ -738,8 +738,8 @@
                                 <TransformGroup>
                                     <ScaleTransform />
                                     <TranslateTransform
-                                        X="{Binding ContentOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        Y="{Binding ContentOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                        X="{Binding RowOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        Y="{Binding RowOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
                                 </TransformGroup>
                             </Image.RenderTransform>
 
@@ -813,12 +813,12 @@
                             containment proof against a box that grows from 16 to 26 DIP.
                         -->
                         <Grid IsHitTestVisible="False"
-                              Width="{Binding IconExtent, RelativeSource={RelativeSource AncestorType=Window}}"
-                              Height="{Binding IconExtent, RelativeSource={RelativeSource AncestorType=Window}}">
+                              Width="{Binding RowIconExtent, RelativeSource={RelativeSource AncestorType=Window}}"
+                              Height="{Binding RowIconExtent, RelativeSource={RelativeSource AncestorType=Window}}">
                             <Grid.RenderTransform>
                                 <TranslateTransform
-                                    X="{Binding ContentOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    Y="{Binding ContentOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                    X="{Binding RowOffset.X, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Y="{Binding RowOffset.Y, RelativeSource={RelativeSource AncestorType=Window}}" />
                             </Grid.RenderTransform>
                             <Ellipse x:Name="AttentionDot"
                                      Width="5"
@@ -843,7 +843,9 @@
         <!--
             The trailing group: notification area, then the clock at the very end (§7.1).
         -->
-        <StackPanel Orientation="{Binding RowOrientation}"
+        <StackPanel x:Name="TrailingGroup"
+                    SizeChanged="OnTrailingGroupSizeChanged"
+                    Orientation="{Binding RowOrientation}"
                     HorizontalAlignment="{Binding TrayHorizontalAlignment}"
                     VerticalAlignment="{Binding TrayVerticalAlignment}"
                     Margin="{Binding TrayMargin}">

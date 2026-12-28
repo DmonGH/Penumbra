@@ -400,10 +400,33 @@ internal partial class BarWindow : AppBarWindow
 
     private void PlaceHoverChip()
     {
-        double reach = HoverChipReach(AppIconsUseHolographicHover, Metrics.Scale);
+        double across = HoverChipReach(AppIconsUseHolographicHover, Metrics.Scale);
+        double along = _fit.ChipReach(AppIconsUseHolographicHover, Metrics.Scale);
+        (double x, double y) = IsVertical ? (across, along) : (along, across);
 
-        HoverChipOffset.X = Math.Clamp(ContentOffset.X, -reach, reach);
-        HoverChipOffset.Y = Math.Clamp(ContentOffset.Y, -reach, reach);
+        HoverChipOffset.X = Math.Clamp(RowOffset.X, -x, x);
+        HoverChipOffset.Y = Math.Clamp(RowOffset.Y, -y, y);
+    }
+
+    /// <summary>
+    /// The drift of the application icons: <see cref="ContentOffset"/>, less of it along the bar when
+    /// the row has had to close up (<see cref="RowFit"/>). Start keeps its whole slot, and its drift.
+    /// </summary>
+    public TranslateTransform RowOffset { get; } = new();
+
+    /// <summary>Puts everything in the row where the drift has it, for the slots as they are now.</summary>
+    private void PlaceRowContent()
+    {
+        double ratio = _fit.DriftRatio(Metrics.Scale);
+        RowOffset.X = IsVertical ? ContentOffset.X : ContentOffset.X * ratio;
+        RowOffset.Y = IsVertical ? ContentOffset.Y * ratio : ContentOffset.Y;
+
+        PlaceHoverChip();
+
+        // The pill is the one drifting element that is not centred in the content band, so
+        // it is the one the band's clearance does not protect. See ClampPillOffset.
+        PillOffset.X = IsVertical ? ClampPillOffset(RowOffset.X, PillEdgeClearance) : RowOffset.X;
+        PillOffset.Y = IsVertical ? RowOffset.Y : ClampPillOffset(RowOffset.Y, PillEdgeClearance);
     }
 
     /// <summary>
@@ -534,12 +557,7 @@ internal partial class BarWindow : AppBarWindow
                 ContentOffset.X = dx;
                 ContentOffset.Y = dy;
 
-                PlaceHoverChip();
-
-                // The pill is the one drifting element that is not centred in the content band, so
-                // it is the one the band's clearance does not protect. See ClampPillOffset.
-                PillOffset.X = IsVertical ? ClampPillOffset(dx, PillEdgeClearance) : dx;
-                PillOffset.Y = IsVertical ? dy : ClampPillOffset(dy, PillEdgeClearance);
+                PlaceRowContent();
             };
 
             _motion.OffsetChanged += (dx, dy) =>
@@ -784,6 +802,7 @@ internal partial class BarWindow : AppBarWindow
             settings.DormantIconSize * Metrics.Scale, 1.0, ActiveIconExtent * Metrics.Scale);
 
         OnPropertyChanged(nameof(IconExtent));
+        OnPropertyChanged(nameof(RowIconExtent));
         OnPropertyChanged(nameof(HoverChipExtent));
         OnPropertyChanged(nameof(StartGlyphScale));
 
@@ -1019,6 +1038,7 @@ internal partial class BarWindow : AppBarWindow
     /// </remarks>
     private void RaisePlacementProperties()
     {
+        FitRow();
         foreach (string name in PlacementProperties) OnPropertyChanged(name);
 
         // Not in the list, because it is computed rather than read: the reserved width is
@@ -1045,7 +1065,7 @@ internal partial class BarWindow : AppBarWindow
         nameof(TrayOverflowCellWidth), nameof(TrayOverflowCellHeight),
         nameof(PillWidth), nameof(PillHeight), nameof(PillMargin),
         nameof(PillHorizontalAlignment), nameof(PillVerticalAlignment),
-        nameof(IconExtent), nameof(HoverChipExtent), nameof(StartGlyphScale),
+        nameof(IconExtent), nameof(RowIconExtent), nameof(HoverChipExtent), nameof(StartGlyphScale),
         nameof(ClockDate), nameof(ClockAutomationName), nameof(ClockMargin), nameof(ClockTimeMargin),
         nameof(TooltipPlacement),
         nameof(TrayChipMargin), nameof(SystemClusterChipMargin), nameof(TrayOverflowChipMargin),
@@ -2035,7 +2055,7 @@ internal partial class BarWindow : AppBarWindow
     {
         get
         {
-            double clear = Metrics.StartTrailClearance(Slots.Count, BarLength);
+            double clear = StartClear;
             return IsVertical ? new Thickness(0, clear, 0, 0) : new Thickness(0, 0, clear, 0);
         }
     }
@@ -2076,8 +2096,45 @@ internal partial class BarWindow : AppBarWindow
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
+        FitRow();
         OnPropertyChanged(nameof(StartMargin));
     }
+
+    /// <summary>How the row fits as things are. Until the bar has a length, at its ordinary spacing.</summary>
+    private RowFit _fit = new(SlotMetrics.BasePitch, 1.0, 0.0);
+
+    /// <summary>Room held clear beside a centred Start. See <see cref="RowFit.StartTrailClearance"/>.</summary>
+    private double StartClear => _fit.StartTrailClearance(Metrics, Slots.Count, BarLength);
+
+    /// <summary>
+    /// Works out the row's spacing afresh: an application came or went, the tray grew or shrank, or
+    /// the bar itself changed.
+    /// </summary>
+    private void FitRow()
+    {
+        double group = TrailingGroup is null ? 0.0 : IsVertical ? TrailingGroup.ActualHeight : TrailingGroup.ActualWidth;
+        RowFit fit = RowFit.For(Metrics, Slots.Count, BarLength, group + TrailingReserved);
+        if (fit == _fit) return;
+
+        bool squeezed = fit.Pitch < Metrics.Slot.Pitch;
+        if (squeezed != _fit.Pitch < Metrics.Slot.Pitch)
+            BringUpLog.Write(string.Create(CultureInfo.InvariantCulture,
+                $"row: {Slots.Count} icons, {fit.Pitch:F1} DIP each{(squeezed ? ", closed up to clear the tray" : "")}"));
+
+        _fit = fit;
+        foreach (string name in FitProperties) OnPropertyChanged(name);
+        PlaceRowContent();
+    }
+
+    /// <summary>Everything drawn from <see cref="_fit"/>.</summary>
+    internal static readonly string[] FitProperties =
+    [
+        nameof(SlotPitch), nameof(SlotWidth), nameof(SlotHeight), nameof(RowMargin), nameof(RowAnchor),
+        nameof(RowIconExtent), nameof(HoverChipExtent), nameof(StartMargin),
+    ];
+
+    /// <summary>The tray or the clock changed length, and what is left for the row with it.</summary>
+    private void OnTrailingGroupSizeChanged(object sender, SizeChangedEventArgs e) => FitRow();
 
     /// <summary>How many applications Start's place was last worked out for.</summary>
     private int _startPlacedFor;
@@ -2108,8 +2165,12 @@ internal partial class BarWindow : AppBarWindow
         int count = Slots.Count;
         if (count == _startPlacedFor) return;
 
-        double shift = Metrics.StartShift(_startPlacedFor, count, BarLength);
+        double before = _fit.StartTrailClearance(Metrics, _startPlacedFor, BarLength);
         _startPlacedFor = count;
+        FitRow();
+
+        // Centred in what is left, so half of what it gave up, away from that side.
+        double shift = (StartClear - before) / 2.0 * (IsVertical ? 1.0 : -1.0);
 
         OnPropertyChanged(nameof(StartMargin));
 
@@ -2202,8 +2263,14 @@ internal partial class BarWindow : AppBarWindow
             _ => metrics.TrailingInset + TrailingEdgePadding + ShowDesktopWidth,
         };
 
-    /// <summary>Slot pitch — the hit target's extent along the bar's long axis. 44 DIP.</summary>
-    public double SlotPitch => Metrics.Slot.Pitch;
+    /// <summary>
+    /// Slot pitch — the hit target's extent along the bar's long axis. 44 DIP, less when the row is
+    /// too full for that (<see cref="RowFit"/>).
+    /// </summary>
+    public double SlotPitch => _fit.Pitch;
+
+    /// <summary><see cref="IconExtent"/> as the row draws it, smaller when its slots are very narrow.</summary>
+    public double RowIconExtent => IconExtent * _fit.IconScale;
 
     /// <summary>
     /// Drawn icon extent at the current tier: the dormant size while the bar is monochrome, full
@@ -2297,7 +2364,7 @@ internal partial class BarWindow : AppBarWindow
     /// fixed cell. A fixed chip would reveal the drift — the icon would sit visibly off-centre
     /// inside it at the extremes — which is precisely what P6 asks the motion layer not to do.
     /// </remarks>
-    public double HoverChipExtent => IconExtent + 2 * HoverChipMargin * Metrics.Scale;
+    public double HoverChipExtent => RowIconExtent + 2 * _fit.ChipMargin(Metrics.Scale);
 
     /// <summary>
     /// Scale applied to the Start glyph and its chip, so Start shrinks while dormant with the icons.
@@ -2392,8 +2459,10 @@ internal partial class BarWindow : AppBarWindow
     /// Which point of the row holds still on screen as it grows and shrinks, read off the same
     /// alignment that pins it, so the two cannot disagree. See <see cref="SlidingStackPanel.Anchor"/>.
     /// </summary>
-    public double RowAnchor =>
-        SlidingStackPanel.AnchorOf(RowOrientation, RowHorizontalAlignment, RowVerticalAlignment);
+    /// <remarks>A centred row that has moved off the middle is held at the tray's end instead.</remarks>
+    public double RowAnchor => _fit.Shift > 0.0
+        ? (RowRunsFromEnd ? 0.0 : 1.0)
+        : SlidingStackPanel.AnchorOf(RowOrientation, RowHorizontalAlignment, RowVerticalAlignment);
 
     /// <summary>
     /// The row sits at the aligned end: bottom on a vertical bar (§7.3), left on a horizontal one
@@ -2433,7 +2502,19 @@ internal partial class BarWindow : AppBarWindow
     /// along: past the inset at the aligned end, and past Start at the head of a centred block,
     /// which is centred with Start as one (<see cref="BarMetrics.RowLeadClearance"/>).
     /// </remarks>
-    public Thickness RowMargin => LeadingMargin(Metrics.RowLeadClearance);
+    public Thickness RowMargin
+    {
+        get
+        {
+            Thickness lead = LeadingMargin(Metrics.RowLeadClearance);
+            if (_fit.Shift <= 0.0) return lead;
+
+            // Only ever a centred row, which on a side bar runs up from Start at the bottom.
+            if (IsVertical) lead.Top = _fit.RowTrailClearance;
+            else lead.Right = _fit.RowTrailClearance;
+            return lead;
+        }
+    }
 
     /// <summary>A margin on Start's side of the row: left, below, or above when the row is at the top.</summary>
     private Thickness LeadingMargin(double lead) =>
@@ -2490,6 +2571,7 @@ internal partial class BarWindow : AppBarWindow
         // which has just changed. Republish now rather than on the next motion tick. The icons' own
         // drift does not depend on their size (MotionDriver.IconOffset).
         bar.OnPropertyChanged(nameof(IconExtent));
+        bar.OnPropertyChanged(nameof(RowIconExtent));
         bar.OnPropertyChanged(nameof(HoverChipExtent));
         bar.OnPropertyChanged(nameof(StartGlyphScale));
         bar._motion?.Reemit();
@@ -4006,7 +4088,7 @@ internal partial class BarWindow : AppBarWindow
 
         // Which slot position the pointer is over, in the undrifted layout (P5: hit geometry does
         // not move, so this needs no drift correction).
-        int target = SlidingStackPanel.SlotAt(along, Metrics.Slot.Pitch, Slots.Count, RowRunsFromEnd);
+        int target = SlidingStackPanel.SlotAt(along, SlotPitch, Slots.Count, RowRunsFromEnd);
 
         _tasks.Move(_pressedSlot.Key, target, persist: false);
         Carry(along);
@@ -4054,7 +4136,7 @@ internal partial class BarWindow : AppBarWindow
 
         // Following the pointer, but not off the end of the row: an overshoot should rest against
         // the last slot rather than trail the icon out over the clock.
-        double limit = Math.Max(0, (Slots.Count - 1) * Metrics.Slot.Pitch);
+        double limit = Math.Max(0, (Slots.Count - 1) * SlotPitch);
         double desired = Math.Clamp(along - _grabAlong, 0, limit);
 
         _row.Carry(_dragContainer, desired - arranged);
@@ -4532,7 +4614,7 @@ internal partial class BarWindow : AppBarWindow
         // the clock, the empty run of bar beside the row — means the end.
         Point at = e.GetPosition(WindowList);
         double along = IsVertical ? at.Y : at.X;
-        int gap = SlidingStackPanel.GapAt(along, Metrics.Slot.Pitch, Slots.Count, RowRunsFromEnd);
+        int gap = SlidingStackPanel.GapAt(along, SlotPitch, Slots.Count, RowRunsFromEnd);
 
         foreach (string executable in executables)
         {
