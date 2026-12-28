@@ -341,6 +341,36 @@ public class CrashGuardTests : IDisposable
         Assert.Equal(0, _starts);
     }
 
+    /// <summary>
+    /// Seen live: a new version hung right after an update, and its guard started it again a quarter
+    /// of a second behind the old version, both after the same lock.
+    /// </summary>
+    [Fact]
+    public void A_New_Version_That_Hung_Before_It_Proved_Itself_Is_Left_To_The_Old_One()
+    {
+        bool Hung(bool unproven) => CrashGuard.ConcludeAfterBar(
+            true, false, CrashGuard.Outcome.Restored, _stampPath, Now, () => { _starts++; return true; }, unproven);
+
+        Assert.False(Hung(unproven: true));
+        Assert.Equal(0, _starts);
+        Assert.False(File.Exists(_stampPath));
+
+        // Once it has shown that it works it is a bar like any other.
+        Assert.True(Hung(unproven: false));
+    }
+
+    /// <summary>A process that has finished leaving and is still there is ended, and not before its time.</summary>
+    [Fact]
+    public void A_Bar_That_Never_Gets_Out_Of_Its_Own_Exit_Is_Ended()
+    {
+        using ManualResetEventSlim ended = new();
+        long since = Environment.TickCount64;
+        LastResort.Arm(TimeSpan.FromMilliseconds(300), ended.Set);
+
+        Assert.True(ended.Wait(TimeSpan.FromSeconds(20)));
+        Assert.True(Environment.TickCount64 - since >= 250);
+    }
+
     [Fact]
     public void A_Bar_That_Had_Already_Restored_Explorer_Is_Not_Started_Again_Even_Undeclared()
     {

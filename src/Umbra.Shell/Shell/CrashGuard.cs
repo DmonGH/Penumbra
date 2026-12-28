@@ -205,6 +205,9 @@ internal static class CrashGuard
         // Opened before the wait, so a bar that declares while we watch sets the event we hold.
         using EventWaitHandle? exitIntent = ExitIntent.Watch(barId);
 
+        // Likewise: whether a new version still running from its download has shown that it works.
+        using EventWaitHandle? proven = Update.UpdateHandover.WatchProven(barId);
+
         bool ended = WaitForBar(barId);
 
         // A bar that left for a newer version left Explorer's taskbar hidden for it on purpose, so
@@ -220,7 +223,8 @@ internal static class CrashGuard
         // already back, and if it starts, it captures the user's taskbar rather than ours.
         bool relaunched = ConcludeAfterBar(
             ended, ExitIntent.WasDeclared(exitIntent), outcome, DefaultRelaunchStampPath, DateTime.UtcNow,
-            () => Start("", "bar, after ending a hung one,"));
+            () => Start("", "bar, after ending a hung one,"),
+            unprovenUpdate: proven is not null && !proven.WaitOne(0));
 
         // After any ending at all, a clean exit included: the bar cannot wait for Explorer to have
         // its taskbar back, and this process can.
@@ -260,6 +264,12 @@ internal static class CrashGuard
         /// </summary>
         BarHadRestoredExplorer,
 
+        /// <summary>
+        /// A new version that had not yet shown it works. The old version's guard starts the old one
+        /// again; both starting theirs was a race for the lock that the hanging one could win.
+        /// </summary>
+        OldVersionReturns,
+
         /// <summary>One was relaunched inside <see cref="RelaunchWindow"/>.</summary>
         TooSoon,
     }
@@ -275,10 +285,12 @@ internal static class CrashGuard
     /// reaches. Either alone leaves a case where the user's Exit is undone.
     /// </remarks>
     public static RelaunchDecision DecideRelaunch(
-        bool endedByGuard, bool exitDeclared, Outcome outcome, DateTime? lastRelaunchUtc, DateTime nowUtc)
+        bool endedByGuard, bool exitDeclared, Outcome outcome, DateTime? lastRelaunchUtc, DateTime nowUtc,
+        bool unprovenUpdate = false)
     {
         if (!endedByGuard) return RelaunchDecision.NotEndedByGuard;
         if (exitDeclared) return RelaunchDecision.BarWasExiting;
+        if (unprovenUpdate) return RelaunchDecision.OldVersionReturns;
         if (outcome == Outcome.AnotherBarIsRunning) return RelaunchDecision.AnotherBarIsRunning;
         if (outcome != Outcome.Restored) return RelaunchDecision.BarHadRestoredExplorer;
         return ShouldRelaunch(lastRelaunchUtc, nowUtc) ? RelaunchDecision.Relaunch : RelaunchDecision.TooSoon;
@@ -296,12 +308,13 @@ internal static class CrashGuard
     /// ten-minute allowance and leaves Windows' taskbar, which the restore has already put back.
     /// </remarks>
     internal static bool ConcludeAfterBar(
-        bool endedByGuard, bool exitDeclared, Outcome outcome, string stampPath, DateTime nowUtc, Func<bool> start)
+        bool endedByGuard, bool exitDeclared, Outcome outcome, string stampPath, DateTime nowUtc, Func<bool> start,
+        bool unprovenUpdate = false)
     {
         ArgumentNullException.ThrowIfNull(start);
 
         DateTime? last = endedByGuard ? ReadStamp(stampPath) : null;
-        RelaunchDecision decision = DecideRelaunch(endedByGuard, exitDeclared, outcome, last, nowUtc);
+        RelaunchDecision decision = DecideRelaunch(endedByGuard, exitDeclared, outcome, last, nowUtc, unprovenUpdate);
 
         switch (decision)
         {
@@ -309,6 +322,9 @@ internal static class CrashGuard
                 return false;
             case RelaunchDecision.BarWasExiting:
                 BringUpLog.Write("crash guard: not relaunching, the bar was ending on purpose and stalled on the way out");
+                return false;
+            case RelaunchDecision.OldVersionReturns:
+                BringUpLog.Write("crash guard: not relaunching a new version that never proved itself; the old one is coming back");
                 return false;
             case RelaunchDecision.AnotherBarIsRunning:
                 BringUpLog.Write("crash guard: not relaunching after the hang, a bar is already running");

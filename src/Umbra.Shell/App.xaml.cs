@@ -432,6 +432,7 @@ public partial class App : Application
         _instance?.Dispose();
         _instance = null;
 
+        LastResort.Arm();
         base.OnExit(e);
     }
 
