@@ -6,9 +6,9 @@
 
 **A better Windows 11 taskbar, with more features and 260x less burn-in**
 
-[![Download Umbra 0.7.0 for Windows](https://img.shields.io/badge/Download-Umbra%200.7.0-B0F7FB?style=for-the-badge&logo=windows11&logoColor=B0F7FB&labelColor=0B0B0B)](https://github.com/alharethh/Umbra/releases/download/v0.7.0/Umbra-0.7.0-win-x64.exe)
+**[Download for Windows](../../releases/latest)**
 
-<sub>Windows 11 · x64 · 73 MB · nothing to install &nbsp;·&nbsp; [smaller build and all releases](https://github.com/alharethh/Umbra/releases)</sub>
+<sub>A fork of [Umbra](https://github.com/alharethh/Umbra) by Al Hareth Salem Adel, with fixes for more than one monitor, pinned apps and Steam. It is not the original author's release.</sub>
 
 ![Windows 11](https://img.shields.io/badge/Windows%2011-0078D4?logo=windows11&logoColor=white)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
@@ -172,25 +172,19 @@ And the rest of what a taskbar owes you:
 
 ## Install
 
-**Download the [latest release](https://github.com/alharethh/Umbra/releases)** and run it. Right-click an empty part of the bar for Settings.
-Two downloads, and the difference is only what your machine already has:
-
-| | |
-| :---- | :---- |
-| **[`Umbra-0.7.0-win-x64.exe`](https://github.com/alharethh/Umbra/releases/download/v0.7.0/Umbra-0.7.0-win-x64.exe)** · 73 MB | One file. Double-click it. Nothing to install. |
-| [`Umbra-0.7.0-win-x64.zip`](https://github.com/alharethh/Umbra/releases/download/v0.7.0/Umbra-0.7.0-win-x64.zip) · 1.2 MB | Unzip and run `Umbra.exe`. Needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) — if it does not start, that is what is missing. |
+Download `Umbra.exe` from the [latest release](../../releases/latest) and run it. It is one file with nothing
+to install. Right-click an empty part of the bar for Settings.
 
 Or build it, which needs the [.NET 10 SDK](https://dotnet.microsoft.com/download):
 
 ```bash
-git clone https://github.com/alharethh/Umbra.git
+git clone https://github.com/DmonGH/Umbra.git
 cd Umbra
 dotnet publish src\Umbra.Shell -c Release -o artifacts\Umbra
 artifacts\Umbra\Umbra.exe
 ```
 
-The release is code-signed, but Windows trusts a new publisher only over time, so it may still stop
-the first launch with *Windows protected
+This fork's releases are not code-signed, so Windows may stop the first launch with *Windows protected
 your PC*. Choose **More info**, then **Run anyway**.
 
 Umbra replaces Explorer's taskbar while it runs: your usual taskbar goes away and Umbra's bar
@@ -204,7 +198,7 @@ off.
 
 **It tells you when there is a new version, and updates when you say so** (from 0.8.0). Press
 *Update now* and Umbra downloads it, checks it and swaps it in, with your settings kept. This fork's
-builds come from [its own releases](https://github.com/DmonGH/Umbra/releases) and are not signed, so
+builds come from [its own releases](../../releases) and are not signed, so
 what is checked is GitHub's SHA-256 of the file. If the new version does not start, the old one
 comes back. The zip and winget copies get a link to the download page instead. To find out, Umbra asks GitHub once
 a day which release is the newest. That is the only time it goes online by itself, it sends nothing
@@ -306,7 +300,8 @@ as a regression baseline.
 
 ## Licence
 
-[MIT](LICENSE). [ManagedShell](https://github.com/cairoshell/ManagedShell) is Apache 2.0 and is
+[MIT](LICENSE), copyright Al Hareth Salem Adel, who wrote the original
+[Umbra](https://github.com/alharethh/Umbra). [ManagedShell](https://github.com/cairoshell/ManagedShell) is Apache 2.0 and is
 redistributed unmodified in the release — see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ---
