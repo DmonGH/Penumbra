@@ -8,7 +8,7 @@
 
 **[Download for Windows](../../releases/latest)**
 
-<sub>A fork of [Umbra](https://github.com/alharethh/Umbra) by Al Hareth Salem Adel, with fixes for more than one monitor, pinned apps and Steam. It is not the original author's release. Some files and the settings folder keep the Umbra name, so an existing setup carries over.</sub>
+<sub>A fork of [Umbra](https://github.com/alharethh/Umbra) by Al Hareth Salem Adel, with broad fixes. It is not the original author's release. Some files and the settings folder keep the Umbra name, so an existing setup carries over.</sub>
 
 ![Windows 11](https://img.shields.io/badge/Windows%2011-0078D4?logo=windows11&logoColor=white)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
