@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Umbra.Shell.Update"
         x:ClassModifier="internal"
-        Title="Umbra update"
+        Title="Penumbra update"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         Width="380" Height="264"
         ShowInTaskbar="False" ShowActivated="False" Topmost="True"

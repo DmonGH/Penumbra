@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:Umbra.Shell.Settings"
         xmlns:update="clr-namespace:Umbra.Shell.Update"
         x:ClassModifier="internal"
-        Title="Umbra — settings"
+        Title="Penumbra — settings"
         Width="640" SizeToContent="Height"
         ResizeMode="NoResize"
         Background="{DynamicResource Umbra.Background}"
@@ -452,7 +452,7 @@
                         <TextBlock Style="{StaticResource Hint}"
                                    Text="Only worth it if every screen is OLED. Needs a restart." />
 
-                        <CheckBox x:Name="StartupBox" Content="Start Umbra when I sign in" Margin="0,0,0,2" />
+                        <CheckBox x:Name="StartupBox" Content="Start Penumbra when I sign in" Margin="0,0,0,2" />
                         <TextBlock Style="{StaticResource Hint}"
                                    Text="For your account only. You can also turn it off in Task Manager's Startup tab." />
                     </StackPanel>
@@ -646,7 +646,7 @@
                         <TextBlock Style="{StaticResource PageTitle}" Text="Notification area" />
 
                         <CheckBox x:Name="TrayBox" Content="Host the notification area" Margin="0,0,0,2"
-                                  ToolTip="Costs a permanent 100 ms timer that makes sure applications keep sending their icons to Umbra rather than to Windows. A missing icon appears once its application next updates it, or from Refresh tray icons in the bar's menu." />
+                                  ToolTip="Costs a permanent 100 ms timer that makes sure applications keep sending their icons to Penumbra rather than to Windows. A missing icon appears once its application next updates it, or from Refresh tray icons in the bar's menu." />
                         <TextBlock Style="{StaticResource Hint}"
                                    Text="Shows notification icons next to the clock. Needs a restart." />
 
@@ -711,7 +711,7 @@
                     <TextBlock x:Name="RestartNote" HorizontalAlignment="Left"
                                FontSize="11" Foreground="{DynamicResource Umbra.Warning}" TextWrapping="Wrap" MaxWidth="360" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="Restart Umbra" x:Name="RestartButton" Padding="12,5" Margin="0,0,8,0" Click="OnRestartClick" />
+                        <Button Content="Restart Penumbra" x:Name="RestartButton" Padding="12,5" Margin="0,0,8,0" Click="OnRestartClick" />
                         <Button Content="Close" x:Name="CloseButton" Padding="16,5" IsCancel="True" Click="OnCloseClick" />
                     </StackPanel>
                 </Grid>
@@ -722,7 +722,7 @@
                     strand a user without a taskbar, and a second copy of them here would drift.
                 -->
                 <TextBlock Style="{StaticResource Hint}" Margin="0,12,0,0">
-                    <Run Text="To go back to the Windows taskbar, right-click the bar → Exit Umbra. To remove Umbra completely, see" />
+                    <Run Text="To go back to the Windows taskbar, right-click the bar → Exit Penumbra. To remove Penumbra completely, see" />
                     <Hyperlink Click="OnRemovalHelpClick"
                                Foreground="{DynamicResource Umbra.Text}"><Run Text="Getting your Windows taskbar back" /></Hyperlink>
                     <Run Text="on the front page." />

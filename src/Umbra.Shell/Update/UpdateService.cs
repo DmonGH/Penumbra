@@ -156,12 +156,12 @@ internal sealed class UpdateService(IUpdateWorld world, UpdateState state)
             if (await world.RefusalAsync(path, release) is { } refusal)
             {
                 BringUpLog.Write($"update: refused {release.Version}, {refusal}");
-                Fail("The download isn't a genuine Umbra release, so it was not used.");
+                Fail("The download isn't a genuine Penumbra release, so it was not used.");
                 return;
             }
 
             if (!await world.HandOverAsync(path, release))
-                Fail($"Umbra {release.Version} wouldn't start, so nothing was changed.");
+                Fail($"Penumbra {release.Version} wouldn't start, so nothing was changed.");
         }
         catch (OperationCanceledException)
         {
@@ -204,7 +204,7 @@ internal sealed class UpdateService(IUpdateWorld world, UpdateState state)
         state.Announced = failed;
         state.Save();
 
-        Fail($"Umbra {failed} didn't start properly, so {Current} is back.");
+        Fail($"Penumbra {failed} didn't start properly, so {Current} is back.");
         return true;
     }
 

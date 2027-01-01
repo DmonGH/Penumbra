@@ -687,7 +687,7 @@ internal partial class BarWindow : AppBarWindow
         if (_motion is null)
         {
             MessageBox.Show("Motion is switched off (--no-motion), so there is nothing to speed up.",
-                            "Umbra", MessageBoxButton.OK, MessageBoxImage.Information);
+                            "Penumbra", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 

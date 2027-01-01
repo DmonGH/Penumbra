@@ -30,7 +30,7 @@ internal sealed record Release(
 /// </remarks>
 internal static partial class ReleaseFeed
 {
-    public const string Repository = "https://github.com/DmonGH/Umbra";
+    public const string Repository = "https://github.com/DmonGH/Penumbra";
 
     /// <summary>
     /// What a download address has to begin with. The owner and not the repository: GitHub sends a
@@ -38,7 +38,7 @@ internal static partial class ReleaseFeed
     /// </summary>
     public const string DownloadsUnder = "https://github.com/DmonGH/";
 
-    public const string Url = "https://api.github.com/repos/DmonGH/Umbra/releases?per_page=10";
+    public const string Url = "https://api.github.com/repos/DmonGH/Penumbra/releases?per_page=10";
 
     /// <summary>The newest release above <paramref name="current"/> that can be downloaded, or null.</summary>
     /// <param name="json">GitHub's answer.</param>
@@ -90,8 +90,9 @@ internal static partial class ReleaseFeed
         return null;
     }
 
-    /// <summary>Both names the standalone exe has had: with the version in it up to 0.7.0, plain since.</summary>
+    /// <summary>Every name the standalone exe has had: with the version in it up to 0.7.0, plain since, Penumbra now.</summary>
     private static bool IsStandalone(string? name, Version version) =>
+        string.Equals(name, "Penumbra.exe", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(name, "Umbra.exe", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(name, $"Umbra-{version}-win-x64.exe", StringComparison.OrdinalIgnoreCase);
 

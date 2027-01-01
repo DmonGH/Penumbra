@@ -64,7 +64,7 @@ public class UpdateFeedTests
 
     [Theory]
     [InlineData("https://example.com/Umbra.exe")]
-    [InlineData("http://github.com/DmonGH/Umbra/releases/download/v0.9.0/Umbra.exe")]
+    [InlineData("http://github.com/DmonGH/Penumbra/releases/download/v0.9.0/Umbra.exe")]
     [InlineData("https://github.com/alharethh/Umbra/releases/download/v0.9.0/Umbra.exe")]
     [InlineData("https://github.com/DmonGHx/Umbra/releases/download/v0.9.0/Umbra.exe")]
     [InlineData("https://github.com/someone/Umbra/releases/download/v0.9.0/Umbra.exe")]
@@ -73,6 +73,12 @@ public class UpdateFeedTests
     [Fact]
     public void A_Renamed_Repository_Still_Updates() => Assert.NotNull(
         Newest(Entry("v0.9.0", url: "https://github.com/DmonGH/NewName/releases/download/v0.9.0/Umbra.exe")));
+
+    // Copies from before the rename look for Umbra.exe, so a release carries both.
+    [Theory]
+    [InlineData("Penumbra.exe")]
+    [InlineData("Umbra.exe")]
+    public void Either_Name_Is_An_Update(string name) => Assert.NotNull(Newest(Entry("v0.9.0", name)));
 
     [Fact]
     public void The_Old_Versioned_Name_Still_Works()

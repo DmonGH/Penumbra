@@ -1,36 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <title>Umbra</title>
-  <desc>An eclipse: a black disc with a pale cyan corona on its rim.</desc>
+  <title>Penumbra</title>
+  <desc>A partial eclipse: a lit crescent, the half-shadow beside it, and the dark of the umbra.</desc>
 
   <!--
-    The canonical artwork. tools/make-logo.cs renders umbra.ico from these same numbers at nine
-    sizes rather than downscaling this, because 2.05% of 16 px is a third of a pixel and a
-    resampled ring is a grey smudge. Change a number here and re-run that.
+    Umbra's mark is the total eclipse, a black disc with a thin even ring. This is the moment
+    beside it: the shadow has slid off centre, so one edge is lit and the half-shade between light
+    and dark, the penumbra, shows as a band of its own. Same palette, same disc size.
 
-    The corona is faint on purpose. It was twice this and the mark read as out of focus at the
-    96 px the README shows it at — the bloom swallowed the ring's own edge. It is a glow around a
-    sharp ring, never a substitute for one. The stroke likewise follows the RADIUS (7.01% of it,
-    the artwork's proportion) rather than the canvas, or the larger circular field leaves the
-    ring proportionally thinner than the reference.
-
-    The disc is opaque black and load-bearing. It is what keeps the inside of the ring dark on a
-    light background; without it a pale Explorer window fills the middle and the eclipse becomes
-    a cyan donut on white. The ring sits ON the disc's rim rather than floating inside a larger
-    disc, which is both what an eclipse looks like and what stops the mark reading as two
-    concentric circles.
+    Three flat shapes rather than one gradient, so it still reads at 16 px. The black disc is
+    opaque, which keeps the middle dark on a light background.
   -->
 
   <defs>
-    <filter id="corona" x="-40%" y="-40%" width="180%" height="180%"
-            filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+    <clipPath id="disc"><circle cx="128" cy="128" r="104" /></clipPath>
+    <filter id="corona" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
       <feGaussianBlur stdDeviation="3.1" />
     </filter>
   </defs>
 
-  <circle cx="128" cy="128" r="99.84" fill="#000000" />
-
-  <g fill="none" stroke="#B0F7FB">
-    <circle cx="128" cy="128" r="99.84" stroke-width="9.2" opacity="0.32" filter="url(#corona)" />
-    <circle cx="128" cy="128" r="99.84" stroke-width="7.0" />
+  <circle cx="128" cy="128" r="104" fill="none" stroke="#B0F7FB" stroke-width="5" opacity="0.32" filter="url(#corona)" />
+  <circle cx="128" cy="128" r="104" fill="#B0F7FB" />
+  <g clip-path="url(#disc)">
+    <circle cx="109" cy="143" r="104" fill="#3B7F8C" />
+    <circle cx="93" cy="156" r="104" fill="#000000" />
   </g>
+  <circle cx="128" cy="128" r="102.5" fill="none" stroke="#3B7F8C" stroke-width="3" />
 </svg>

@@ -78,7 +78,7 @@ internal partial class SettingsWindow : Window
         TrayBox.IsChecked = _working.Tray;
         EveryMonitorBox.IsChecked = _working.BarOnEveryMonitor;
         UpdatesBox.IsChecked = _working.CheckForUpdates;
-        UpdateVersion.Text = $"Umbra {Update.UpdateService.OwnVersion}";
+        UpdateVersion.Text = $"Penumbra {Update.UpdateService.OwnVersion}";
 
         // <b>The registry is the truth here, not the settings file.</b> The sign-in entry lives
         // outside Umbra and Task Manager's Startup tab can switch it off without telling us, so
@@ -705,7 +705,7 @@ internal partial class SettingsWindow : Window
         bool needsRestart = _saved.NeedsRestartToReach(_working);
 
         RestartNote.Text = needsRestart
-            ? "Saved. Hosting the notification area and a bar on every monitor take effect when Umbra restarts."
+            ? "Saved. Hosting the notification area and a bar on every monitor take effect when Penumbra restarts."
             : string.Empty;
 
         // Always available. Greying it out when nothing pending needed a restart meant the one
@@ -744,7 +744,7 @@ internal partial class SettingsWindow : Window
     /// anchor against the README's headings, because a renamed heading breaks the link silently —
     /// GitHub just opens the top of the page.
     /// </summary>
-    internal const string RemovalHelpUrl = "https://github.com/alharethh/Umbra#getting-your-windows-taskbar-back";
+    internal const string RemovalHelpUrl = Update.ReleaseFeed.Repository + "#getting-your-windows-taskbar-back";
 
     /// <summary>
     /// A <c>Hyperlink</c> outside a navigation host does nothing on its own, so the browser is

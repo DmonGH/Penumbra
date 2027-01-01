@@ -7,7 +7,7 @@
         xmlns:shell="clr-namespace:Umbra.Shell.Shell"
         xmlns:tiers="clr-namespace:Umbra.Core.Tiers;assembly=Umbra.Core"
         x:ClassModifier="internal"
-        Title="Umbra"
+        Title="Penumbra"
         ShowInTaskbar="False"
         ResizeMode="NoResize"
         WindowStyle="None"
@@ -358,7 +358,7 @@
                 <MenuItem x:Name="HeatmapMenuItem" Header="Wear heatmap" Click="OnHeatmapClick" Style="{StaticResource DarkMenuItem}" />
                 <!-- The motion speed item follows here in Debug builds only. See AddMotionSpeedItem. -->
                 <Separator Style="{StaticResource MenuSeparatorStyle}" />
-                <MenuItem Header="Exit Umbra" Click="OnExitClick" Style="{StaticResource DarkMenuItem}" />
+                <MenuItem Header="Exit Penumbra" Click="OnExitClick" Style="{StaticResource DarkMenuItem}" />
             </settings:BarMenu>
         </Grid.ContextMenu>
 

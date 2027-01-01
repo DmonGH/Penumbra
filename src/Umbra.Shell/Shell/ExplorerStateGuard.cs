@@ -435,7 +435,7 @@ internal sealed class ExplorerStateGuard : IDisposable
 
             List<string> lines =
             [
-                "# Explorer state before Umbra started. Present means Umbra is running or died.",
+                "# Explorer state before Penumbra started. Present means Penumbra is running or died.",
                 string.Create(CultureInfo.InvariantCulture, $"state={(int)OriginalState}"),
             ];
 
