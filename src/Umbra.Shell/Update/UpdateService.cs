@@ -126,7 +126,7 @@ internal sealed class UpdateService(IUpdateWorld world, UpdateState state)
     }
 
     /// <summary>Where downloads have to come from.</summary>
-    internal string DownloadsUnder { get; init; } = ReleaseFeed.Repository + "/releases/download/";
+    internal string DownloadsUnder { get; init; } = ReleaseFeed.DownloadsUnder;
 
     /// <summary>Fetches the release on offer, checks it and hands over to it.</summary>
     public async Task InstallAsync()

@@ -66,8 +66,13 @@ public class UpdateFeedTests
     [InlineData("https://example.com/Umbra.exe")]
     [InlineData("http://github.com/DmonGH/Umbra/releases/download/v0.9.0/Umbra.exe")]
     [InlineData("https://github.com/alharethh/Umbra/releases/download/v0.9.0/Umbra.exe")]
+    [InlineData("https://github.com/DmonGHx/Umbra/releases/download/v0.9.0/Umbra.exe")]
     [InlineData("https://github.com/someone/Umbra/releases/download/v0.9.0/Umbra.exe")]
     public void A_Download_From_Anywhere_Else_Is_Refused(string url) => Assert.Null(Newest(Entry("v0.9.0", url: url)));
+
+    [Fact]
+    public void A_Renamed_Repository_Still_Updates() => Assert.NotNull(
+        Newest(Entry("v0.9.0", url: "https://github.com/DmonGH/NewName/releases/download/v0.9.0/Umbra.exe")));
 
     [Fact]
     public void The_Old_Versioned_Name_Still_Works()
