@@ -1,0 +1,36 @@
+name: Test build
+
+# Builds an unsigned Umbra.exe to try, from any fix branch. Nothing is released.
+on:
+  push:
+    branches: ["fix/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build Umbra.exe
+        run: >
+          dotnet publish src/Umbra.Shell -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -o out --nologo
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Umbra-test-build
+          path: out/Umbra.exe
+          if-no-files-found: error
+
+      # After the upload, so a failing test still leaves a build to look at.
+      - name: Tests
+        run: dotnet test Umbra.slnx --nologo
