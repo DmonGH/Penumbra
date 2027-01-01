@@ -93,15 +93,16 @@ internal partial class BarWindow : AppBarWindow
     /// <param name="hostsTray">
     /// Whether this bar shows the notification area. <b>Exactly one may.</b> ManagedShell's tray
     /// is a single collection fed by one hidden <c>Shell_TrayWnd</c>; binding two rows to it
-    /// would draw every icon twice and forward each click twice. Windows puts the tray on the
-    /// primary screen only, and so does this.
+    /// would draw every icon twice and forward each click twice. In a bar-per-monitor set it is
+    /// the one on the primary, as Windows has it; a lone bar hosts it wherever it is.
     /// </param>
     public BarWindow(
         ShellHost host,
         BarMetrics metrics,
         AppBarScreen? screen = null,
         bool hostsTray = true,
-        TrayChoice? trayChoice = null)
+        TrayChoice? trayChoice = null,
+        PinSettings? pins = null)
         : base(
             host.ShellManager.AppBarManager,
             host.ShellManager.ExplorerHelper,
@@ -124,6 +125,7 @@ internal partial class BarWindow : AppBarWindow
         _fullScreen = host.ShellManager.FullScreenHelper;
         Windows = host.ShellManager.Tasks.GroupedWindows;
 
+        Pins = pins ?? new PinSettings();
         _tasks = new TaskbarModel(Windows, Pins);
 
         // A centred Start sits at the head of the row and moves as it grows. See OnSlotsChanged.
@@ -794,9 +796,11 @@ internal partial class BarWindow : AppBarWindow
     /// </remarks>
     public void ApplyLiveSettings(Settings.UmbraSettings settings)
     {
+        ChooseMonitor(settings);
+
         // First, because the thickness it may change is the scale everything below is drawn at.
         ApplyPlacement(settings.Edge, settings.Alignment, settings.BarThickness,
-                       PlacementScreen(OwnsItsScreen, Screen, () => ResolveScreen(settings.Monitor)));
+                       PlacementScreen(OwnsItsScreen, Screen, NamedScreen));
 
         _dormantIconExtent = Math.Clamp(
             settings.DormantIconSize * Metrics.Scale, 1.0, ActiveIconExtent * Metrics.Scale);
@@ -1124,33 +1128,83 @@ internal partial class BarWindow : AppBarWindow
         BringUpLog.Write($"wear accumulator: {width}x{height} physical px ({_wear.Accumulator.SizeInBytes / 1024} KB) in {System.IO.Path.GetFileName(path)}");
     }
 
-    /// <summary>
-    /// Finds a monitor by device name, falling back to the primary.
-    /// </summary>
-    /// <remarks>
-    /// By name, never by index: indices are reassigned when a monitor is unplugged, so an index
-    /// would silently move the bar to a different screen.
-    /// </remarks>
-    private static AppBarScreen? ResolveScreen(string deviceName)
+    private string _monitor = string.Empty;
+    private string _monitorId = string.Empty;
+
+    /// <summary>Takes the monitor to stay on from the settings. Moves nothing by itself.</summary>
+    public void ChooseMonitor(Settings.UmbraSettings settings)
     {
-        if (string.IsNullOrWhiteSpace(deviceName)) return null;
-
-        try
-        {
-            foreach (AppBarScreen screen in AppBarScreen.FromAllScreens())
-                if (string.Equals(screen.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase))
-                    return screen;
-        }
-        catch (Exception e) when (e is InvalidOperationException or PlatformNotSupportedException)
-        {
-            BringUpLog.Write(e, "could not enumerate monitors; staying where we are");
-        }
-
-        return null;
+        _monitor = settings.Monitor;
+        _monitorId = settings.MonitorId;
     }
 
+    /// <summary>
+    /// The screen this bar belongs on, as it is now: its own in a bar-per-monitor set, else the
+    /// one the settings name. Null for the primary, or when that screen is not attached.
+    /// </summary>
+    private AppBarScreen? NamedScreen() =>
+        OwnsItsScreen ? MonitorChoice.Resolve(Screen.DeviceName, string.Empty) : MonitorChoice.Resolve(_monitor, _monitorId);
+
+    /// <summary>
+    /// Puts the bar back where it belongs after the displays changed.
+    /// </summary>
+    /// <remarks>
+    /// ManagedShell follows a display change only for a bar on the primary. One on any other
+    /// monitor kept the rectangle it was made with, so a changed resolution or arrangement left
+    /// part of it off the screen, and one whose monitor had been asleep stayed on the primary
+    /// after the monitor came back.
+    /// </remarks>
+    public void FollowDisplays()
+    {
+        AppBarScreen? named = NamedScreen();
+
+        // Its monitor is gone and the set is about to be rebuilt without it. See App.OnTopologySettled.
+        if (named is null && OwnsItsScreen) return;
+
+        // Every screen off at once. There is nowhere to go, and another change follows when one is back.
+        if (named is null && AppBarScreen.FromAllScreens().Count == 0) return;
+
+        AppBarScreen target = named ?? AppBarScreen.FromPrimaryScreen();
+        if (SameScreen(target, Screen) && Within(target))
+        {
+            // Which screen is the primary may still have changed.
+            Screen = target;
+            return;
+        }
+
+        BringUpLog.Write($"display change: bar moves from {Screen.DeviceName} {Screen.Bounds} to {target.DeviceName} {target.Bounds}");
+
+        Reregister(Metrics, target);
+        RaisePlacementProperties();
+        _motion?.Reemit();
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, StartWear);
+    }
+
+    /// <summary>
+    /// The library's own answer to a display change, which is to move a bar on the primary to
+    /// whatever is the primary now. Right only for a bar that was asked to be there.
+    /// </summary>
+    protected override void SetScreenProperties(ScreenSetupReason reason)
+    {
+        if (reason == ScreenSetupReason.DpiChange || NamedScreen() is not { } named)
+        {
+            base.SetScreenProperties(reason);
+            return;
+        }
+
+        _fullScreen.NotifyScreensChanged();
+        Screen = named;
+        UpdatePosition();
+    }
+
+    /// <summary>Whether all of the window is on the screen.</summary>
+    private bool Within(AppBarScreen screen) =>
+        WindowRect.Left >= screen.Bounds.Left && WindowRect.Right <= screen.Bounds.Right &&
+        WindowRect.Top >= screen.Bounds.Top && WindowRect.Bottom <= screen.Bounds.Bottom;
+
+    /// <summary>The same monitor in the same place: one that moved or changed size needs the bar placed again.</summary>
     private static bool SameScreen(AppBarScreen a, AppBarScreen? b) =>
-        b is not null && string.Equals(a.DeviceName, b.DeviceName, StringComparison.OrdinalIgnoreCase);
+        b is not null && a.Bounds == b.Bounds && string.Equals(a.DeviceName, b.DeviceName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Geometry for this bar, straight from the spec model.</summary>
     /// <remarks>
@@ -1164,7 +1218,7 @@ internal partial class BarWindow : AppBarWindow
     public ICollectionView Windows { get; }
 
     /// <summary>Pinned applications (§9 / build order step 9).</summary>
-    public PinSettings Pins { get; } = new();
+    public PinSettings Pins { get; }
 
     /// <summary>What the bar actually shows: one slot per application.</summary>
     public ObservableCollection<TaskbarSlot> Slots => _tasks.Slots;

@@ -5,6 +5,7 @@ using ManagedShell.AppBar;
 using Umbra.Core.Layout;
 using Umbra.Shell.Diagnostics;
 using Umbra.Shell.Rendering.Themes;
+using Umbra.Shell.Shell;
 
 namespace Umbra.Shell.Settings;
 
@@ -89,6 +90,7 @@ internal partial class SettingsWindow : Window
         UpdateIconSizeReadout();
         UpdateBrightnessReadout();
         UpdateRestartNote();
+        UpdateMonitorBox();
 
         _loaded = true;
 
@@ -576,9 +578,18 @@ internal partial class SettingsWindow : Window
             BringUpLog.Write(e, "could not enumerate monitors");
         }
 
-        int index = IndexOf(MonitorBox, _working.Monitor);
-        MonitorBox.SelectedIndex = index >= 0 ? index : 0;
+        string stored = _working.Monitor;
+        if (MonitorChoice.Resolve(stored, _working.MonitorId) is { } attached) stored = attached.DeviceName;
+
+        // Asleep, switched off or unplugged. Kept in the list and selected: falling to the primary
+        // here meant the next change of any setting saved that over the user's monitor.
+        if (IndexOf(MonitorBox, stored) < 0) MonitorBox.Items.Add(new Choice($"{stored}  not connected", stored));
+
+        MonitorBox.SelectedIndex = IndexOf(MonitorBox, stored);
     }
+
+    /// <summary>With a bar on every monitor there is none to choose, so the list says so by being off.</summary>
+    private void UpdateMonitorBox() => MonitorBox.IsEnabled = !_working.BarOnEveryMonitor;
 
     private static int IndexOf(ComboBox box, object value)
     {
@@ -651,7 +662,13 @@ internal partial class SettingsWindow : Window
         if (BackgroundBox.SelectedItem is Choice { Value: BarBackground background }) _working.BarBackground = background;
         _working.BarDarkness = (int)Math.Round(Darkness.Value);
         UpdateDarkness();
-        if (MonitorBox.SelectedItem is Choice { Value: string monitor }) _working.Monitor = monitor;
+        if (MonitorBox.SelectedItem is Choice { Value: string monitor })
+        {
+            // A monitor that is not connected has no ID to read; the stored one is still its.
+            string id = MonitorChoice.IdOf(monitor);
+            if (id.Length > 0 || monitor != _working.Monitor) _working.MonitorId = id;
+            _working.Monitor = monitor;
+        }
 
         _working.DormantIconSize = Math.Round(IconSize.Value);
         _working.RestingBrightness = (int)Math.Round(Brightness.Value);
@@ -660,6 +677,7 @@ internal partial class SettingsWindow : Window
         if (ClockFormatBox.SelectedItem is Choice { Value: ClockFormat clockFormat }) _working.ClockFormat = clockFormat;
         _working.Tray = TrayBox.IsChecked == true;
         _working.BarOnEveryMonitor = EveryMonitorBox.IsChecked == true;
+        UpdateMonitorBox();
         _working.CheckForUpdates = UpdatesBox.IsChecked == true;
         _working.StartWithWindows = StartupBox.IsChecked == true;
 

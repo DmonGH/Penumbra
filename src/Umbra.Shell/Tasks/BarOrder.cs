@@ -121,6 +121,22 @@ internal sealed class BarOrder
     }
 
     /// <summary>
+    /// Takes over an order of the pins that another bar's row was given, leaving the icons that
+    /// are only running where they are.
+    /// </summary>
+    /// <param name="pinned">Every pinned application on the row, in the order to show them.</param>
+    public void FollowPins(IReadOnlyList<string> pinned)
+    {
+        ArgumentNullException.ThrowIfNull(pinned);
+
+        List<string> wanted = [.. pinned.Where(p => IndexOf(p) >= 0)];
+        List<int> places = [.. Enumerable.Range(0, _keys.Count)
+            .Where(i => wanted.Any(p => AppIdentity.Same(p, _keys[i])))];
+
+        for (int i = 0; i < places.Count && i < wanted.Count; i++) _keys[places[i]] = wanted[i];
+    }
+
+    /// <summary>
     /// The pinned applications, in the order the row shows them.
     /// </summary>
     /// <remarks>

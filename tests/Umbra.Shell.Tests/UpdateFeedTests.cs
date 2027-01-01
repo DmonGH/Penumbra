@@ -64,9 +64,15 @@ public class UpdateFeedTests
 
     [Theory]
     [InlineData("https://example.com/Umbra.exe")]
-    [InlineData("http://github.com/alharethh/Umbra/releases/download/v0.9.0/Umbra.exe")]
+    [InlineData("http://github.com/DmonGH/Umbra/releases/download/v0.9.0/Umbra.exe")]
+    [InlineData("https://github.com/alharethh/Umbra/releases/download/v0.9.0/Umbra.exe")]
+    [InlineData("https://github.com/DmonGHx/Umbra/releases/download/v0.9.0/Umbra.exe")]
     [InlineData("https://github.com/someone/Umbra/releases/download/v0.9.0/Umbra.exe")]
     public void A_Download_From_Anywhere_Else_Is_Refused(string url) => Assert.Null(Newest(Entry("v0.9.0", url: url)));
+
+    [Fact]
+    public void A_Renamed_Repository_Still_Updates() => Assert.NotNull(
+        Newest(Entry("v0.9.0", url: "https://github.com/DmonGH/NewName/releases/download/v0.9.0/Umbra.exe")));
 
     [Fact]
     public void The_Old_Versioned_Name_Still_Works()
@@ -174,6 +180,15 @@ public class UpdateFeedTests
     [InlineData(null, null, false)]
     public void Only_The_Same_Publisher_May_Replace_This_Copy(string? own, string? other, bool may) =>
         Assert.Equal(may, UpdateSignature.IsSamePublisher(own, other));
+
+    [Theory]
+    [InlineData("A", "A", null, true)]
+    [InlineData("A", null, "abc", false)]
+    [InlineData("A", "B", "abc", false)]
+    [InlineData(null, null, "abc", true)]
+    [InlineData(null, null, null, false)]
+    public void An_Unsigned_Copy_Goes_By_The_Hash_And_A_Signed_One_Never_Does(string? own, string? other, string? sha, bool may) =>
+        Assert.Equal(may, UpdateSignature.Refusal(own, other, sha) is null);
 
     /// <summary>The test server and the way round the signature must not exist in a release.</summary>
     [Fact]

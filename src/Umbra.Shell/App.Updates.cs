@@ -18,7 +18,7 @@ public partial class App
         {
 #if DEBUG
             DownloadsUnder = UpdateWorld.DevFeed is { } feed ? new Uri(feed).GetLeftPart(UriPartial.Authority) + "/"
-                                                             : ReleaseFeed.Repository + "/releases/download/",
+                                                             : ReleaseFeed.DownloadsUnder,
 #endif
         };
         _updates.Changed += OnUpdatesChanged;

@@ -103,6 +103,10 @@ internal static class WindowsTaskbarPins
         reason = string.Empty;
         string name = string.IsNullOrWhiteSpace(pin.Name) ? "Application" : pin.Name.Trim();
 
+        // File Explorer: its shortcut has no file target, and Umbra keys its windows by explorer.exe.
+        if (AppIdentity.Same(pin.AppId, ExplorerAppId) || AppIdentity.Same(pin.AppsFolderId, ExplorerAppId))
+            return new PinnedApp(explorerPath, explorerPath, name);
+
         if (!string.IsNullOrWhiteSpace(pin.AppsFolderId))
         {
             // A packaged application's ID has the shape Family!App, which is what ActivateApplication
@@ -117,18 +121,15 @@ internal static class WindowsTaskbarPins
             return new PinnedApp(pin.AppsFolderId, PinnedApp.AppsFolderPrefix + pin.AppsFolderId, name);
         }
 
-        if (string.IsNullOrWhiteSpace(pin.LinkPath))
+        bool hasTarget = !string.IsNullOrWhiteSpace(pin.Target);
+        bool hasArguments = !string.IsNullOrWhiteSpace(pin.Arguments);
+
+        // A bare executable needs no shortcut. See DesktopApp.
+        if (string.IsNullOrWhiteSpace(pin.LinkPath) && (!hasTarget || hasArguments))
         {
             reason = "no shortcut";
             return null;
         }
-
-        // File Explorer: its shortcut has no file target, and Umbra keys its windows by explorer.exe.
-        if (AppIdentity.Same(pin.AppId, ExplorerAppId))
-            return new PinnedApp(explorerPath, explorerPath, name);
-
-        bool hasTarget = !string.IsNullOrWhiteSpace(pin.Target);
-        bool hasArguments = !string.IsNullOrWhiteSpace(pin.Arguments);
 
         if (hasTarget && !fileExists(pin.Target))
         {
@@ -150,7 +151,7 @@ internal static class WindowsTaskbarPins
             return null;
         }
 
-        string? copy = keepShortcut(pin.LinkPath);
+        string? copy = keepShortcut(pin.LinkPath!);
         if (copy is null)
         {
             reason = "could not keep a copy of the shortcut";
@@ -213,6 +214,7 @@ internal static class WindowsTaskbarPins
     internal static List<WindowsPin> Read()
     {
         List<WindowsPin> pins = [];
+        bool missed = false;
 
         try
         {
@@ -220,6 +222,7 @@ internal static class WindowsTaskbarPins
             foreach (byte[] list in SplitFavorites(key?.GetValue("Favorites") as byte[]))
             {
                 if (FromItemIdList(list) is { } pin) pins.Add(pin);
+                else missed = true;
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
@@ -227,19 +230,24 @@ internal static class WindowsTaskbarPins
             BringUpLog.Write(e, "windows pins: Taskband could not be read");
         }
 
-        if (pins.Count > 0) return pins;
+        if (pins.Count > 0 && !missed) return pins;
 
-        // No order to be had: the shortcuts themselves, by name.
+        // No order to be had: the shortcuts themselves, by name. After the ones that were read,
+        // when Windows lists some that could not be: one bad entry used to lose its pin for good.
         try
         {
             if (!Directory.Exists(FolderPath)) return pins;
 
             foreach (string file in Directory.EnumerateFiles(FolderPath, "*.lnk").Order(StringComparer.OrdinalIgnoreCase))
             {
+                if (pins.Any(p => AppIdentity.Same(p.LinkPath, file))) continue;
                 if (FromShortcut(file, Path.GetFileNameWithoutExtension(file)) is { } pin) pins.Add(pin);
             }
 
-            if (pins.Count > 0) BringUpLog.Write("windows pins: read from the folder, in name order");
+            if (pins.Count > 0)
+                BringUpLog.Write(missed
+                    ? "windows pins: an entry could not be read, so the folder was read as well"
+                    : "windows pins: read from the folder, in name order");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -255,12 +263,51 @@ internal static class WindowsTaskbarPins
         string name = NameOf(list, SigdnNormalDisplay) ?? string.Empty;
 
         if (AppsFolderIdOf(parsing) is { } appId)
-            return new WindowsPin(null, appId, string.Empty, string.Empty, string.Empty, name);
+        {
+            WindowsPin listed = new(null, appId, string.Empty, string.Empty, string.Empty, name);
+            return TaskbarSlot.IsPackagedAppId(appId) || AppIdentity.Same(appId, ExplorerAppId)
+                ? listed
+                : DesktopApp(appId, name) ?? listed;
+        }
 
         if (parsing is not null && parsing.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && File.Exists(parsing))
             return FromShortcut(parsing, name.Length > 0 ? name : Path.GetFileNameWithoutExtension(parsing));
 
         BringUpLog.Write($"windows pins: an entry the shell names '{parsing}' is neither a shortcut nor a packaged app");
+        return null;
+    }
+
+    /// <summary>
+    /// A desktop application Windows pinned out of the Apps folder, as something Umbra can start.
+    /// </summary>
+    /// <remarks>
+    /// The Apps folder lists the Start Menu, under an ID that is either the shortcut's own or, when
+    /// it has none, the executable below a known folder:
+    /// <c>{6D809377-6AF0-444B-8957-A3773F02200E}\7-Zip\7zFM.exe</c>. Both lead back to the program.
+    /// They used to be skipped, so these pins never came over.
+    /// </remarks>
+    private static WindowsPin? DesktopApp(string appId, string name)
+    {
+        if (MissingTrayIcons.Expand(appId, MissingTrayIcons.KnownFolder) is { } path && File.Exists(path))
+            return new WindowsPin(null, null, path, string.Empty, string.Empty, name);
+
+        foreach (string root in ShortcutResolver.DefaultRoots)
+        {
+            try
+            {
+                if (!Directory.Exists(root)) continue;
+
+                foreach (string file in Directory.EnumerateFiles(root, "*.lnk", SearchOption.AllDirectories))
+                {
+                    if (FromShortcut(file, name) is { } pin && AppIdentity.Same(pin.AppId, appId)) return pin;
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                BringUpLog.Write(e, $"windows pins: could not search {root}");
+            }
+        }
+
         return null;
     }
 

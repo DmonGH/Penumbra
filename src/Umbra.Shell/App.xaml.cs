@@ -98,6 +98,10 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, args) =>
             BringUpLog.Write(args.Exception, "unobserved task exception; the bar carries on");
 
+        // .NET reads the time zone once and keeps it, so without this the clock stays in the old
+        // zone until Umbra is restarted.
+        Microsoft.Win32.SystemEvents.TimeChanged += OnTimeChanged;
+
         _args = e.Args;
 #if DEBUG
         ReadUpdateFlags(e.Args);
@@ -219,10 +223,12 @@ public partial class App : Application
                      Wear.WearSampler.LegacyMarkerPath))
             BringUpLog.Write(line);
 
+        // One list for every bar. Each used to load its own, and then wrote that whole over what the
+        // others had pinned since.
+        Tasks.PinSettings pins = new();
+
         foreach (AppBarScreen? screen in screens)
         {
-            bool primary = IsPrimary(screen);
-
             BarWindow bar = new(
                 _host,
                 metrics,
@@ -233,8 +239,12 @@ public partial class App : Application
                 // icon twice and forwards every click twice.
                 // Its wear dataset is not passed in: the bar picks it from its screen and edge
                 // (WearSampler.PathFor), so the choice follows a live move.
-                hostsTray: primary,
-                trayChoice: TrayChoice)
+                //
+                // The first of the set, which is the primary's. Not "is this the primary": a lone
+                // bar on another monitor then came up with no tray, sound or network at all.
+                hostsTray: _bars.Count == 0,
+                trayChoice: TrayChoice,
+                pins: pins)
             {
                 MotionEnabled = Settings.Motion,
 
@@ -247,6 +257,7 @@ public partial class App : Application
             // first paint — all ordinary drawn state rather than geometry, so they never go
             // through the placement path that ApplyLiveSettings would otherwise drag in at
             // startup.
+            bar.ChooseMonitor(Settings);
             bar.ApplyHoverSettings(Settings);
             bar.ApplyIconSourceSetting(Settings);
             bar.ApplyRestingBrightness(Settings);
@@ -290,15 +301,17 @@ public partial class App : Application
         if (Settings.BarOnEveryMonitor)
         {
             _builtFor = [.. screens.OfType<AppBarScreen>().Select(s => new Display(s.DeviceName, IsPrimary(s)))];
-            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             BringUpLog.Write($"bar set built for {MonitorTopology.Describe(_builtFor)}");
-
-            // The screens were enumerated before the bars were built and shown, and a monitor that
-            // arrived in between raised no event this process heard. That is exactly where a
-            // restart during a flapping monitor lands, so judge once as though a change had come
-            // in at launch.
-            NoteDisplayChange();
         }
+
+        // A lone bar listens too: it has its monitor to go back to. See BarWindow.FollowDisplays.
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+
+        // The screens were enumerated before the bars were built and shown, and a monitor that
+        // arrived in between raised no event this process heard. That is exactly where a
+        // restart during a flapping monitor lands, so judge once as though a change had come
+        // in at launch.
+        NoteDisplayChange();
     }
 
     /// <summary>
@@ -347,6 +360,11 @@ public partial class App : Application
     private void OnTopologySettled()
     {
         _topologySettle?.Stop();
+
+        foreach (BarWindow bar in _bars) bar.FollowDisplays();
+
+        // A lone bar is never rebuilt, only moved.
+        if (_builtFor.Count == 0) return;
 
         IReadOnlyList<Display> attached;
         try
@@ -404,6 +422,8 @@ public partial class App : Application
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
     }
 
+    private static void OnTimeChanged(object? sender, EventArgs e) => TimeZoneInfo.ClearCachedData();
+
     protected override void OnExit(ExitEventArgs e)
     {
         BringUpLog.Write("--- clean shutdown ---");
@@ -413,6 +433,9 @@ public partial class App : Application
         // every other way to Shutdown. See ExitIntent.
         ExitIntent.Declare("exit");
         Update.UpdateHandover.LeaveOnPurpose(barWasUp: _bars.Count > 0);
+
+        Microsoft.Win32.SystemEvents.TimeChanged -= OnTimeChanged;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
 
         _settingsRequest?.Dispose();
         _settingsRequest = null;
@@ -541,17 +564,11 @@ public partial class App : Application
     {
         IReadOnlyList<Tasks.PinnedApp> windows = Tasks.WindowsTaskbarPins.Import();
 
-        // Every bar keeps its own copy of the pin list, so every bar is given the same pins in the
-        // same order; the files they write are then identical.
-        int added = -1;
-        foreach (BarWindow bar in _bars)
-        {
-            int gained = bar.Pins.AddImported(windows);
-            if (added < 0) added = gained;
-        }
+        // One list, shared by every bar, so any of them adds to all of them.
+        int added = _bars.Count > 0 ? _bars[0].Pins.AddImported(windows) : 0;
 
-        BringUpLog.Write($"menu: imported {Math.Max(added, 0)} of {windows.Count} pin(s) from Windows' taskbar");
-        return (Math.Max(added, 0), windows.Count);
+        BringUpLog.Write($"menu: imported {added} of {windows.Count} pin(s) from Windows' taskbar");
+        return (added, windows.Count);
     }
 
     /// <summary>The live settings, shared with the settings window.</summary>
@@ -655,7 +672,7 @@ public partial class App : Application
     /// </remarks>
     private static IReadOnlyList<AppBarScreen?> ScreensToOccupy(UmbraSettings settings)
     {
-        if (!settings.BarOnEveryMonitor) return [ResolveScreen(settings.Monitor)];
+        if (!settings.BarOnEveryMonitor) return [ResolveScreen(settings)];
 
         try
         {
@@ -669,7 +686,7 @@ public partial class App : Application
         catch (Exception e) when (e is InvalidOperationException or PlatformNotSupportedException)
         {
             BringUpLog.Write(e, "could not enumerate screens; falling back to one bar");
-            return [ResolveScreen(settings.Monitor)];
+            return [ResolveScreen(settings)];
         }
     }
 
@@ -691,24 +708,14 @@ public partial class App : Application
         }
     }
 
-    private static AppBarScreen? ResolveScreen(string deviceName)
+    private static AppBarScreen? ResolveScreen(UmbraSettings settings)
     {
-        if (string.IsNullOrWhiteSpace(deviceName)) return null;
+        AppBarScreen? screen = MonitorChoice.Resolve(settings.Monitor, settings.MonitorId);
 
-        try
-        {
-            foreach (AppBarScreen screen in AppBarScreen.FromAllScreens())
-                if (string.Equals(screen.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase))
-                    return screen;
+        if (screen is null && settings.Monitor.Length > 0)
+            BringUpLog.Write($"configured monitor '{settings.Monitor}' is not attached; using the primary until it is");
 
-            BringUpLog.Write($"configured monitor '{deviceName}' is not attached; using the primary");
-        }
-        catch (Exception e) when (e is InvalidOperationException or PlatformNotSupportedException)
-        {
-            BringUpLog.Write(e, "could not enumerate monitors; using the primary");
-        }
-
-        return null;
+        return screen;
     }
 
     /// <summary>

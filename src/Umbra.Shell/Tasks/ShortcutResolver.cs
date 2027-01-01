@@ -9,7 +9,7 @@ namespace Umbra.Shell.Tasks;
 /// <param name="Target">What to run. Often a stable launcher rather than the application itself.</param>
 /// <param name="Arguments">What the shortcut passes it.</param>
 /// <param name="IconPath">Where the shortcut says its icon is, which may be a dedicated .ico.</param>
-internal sealed record AppShortcut(string Target, string Arguments, string IconPath);
+internal sealed record AppShortcut(string Target, string Arguments, string IconPath, string AppId = "");
 
 /// <summary>
 /// Finds an application again after it has moved.
@@ -84,7 +84,20 @@ internal sealed class ShortcutResolver
     public bool IsIndexed => _shortcuts is not null;
 
     /// <summary>Reads the Start Menu on a worker, for a caller on the UI thread that must not.</summary>
-    public void IndexInBackground() => Task.Run(Shortcuts);
+    /// <param name="done">Called on the worker once it has been read.</param>
+    public void IndexInBackground(Action? done = null) => Task.Run(() =>
+    {
+        Shortcuts();
+        done?.Invoke();
+    });
+
+    /// <summary>
+    /// Whether a plain shortcut to this executable declares this app ID, which is the ID its
+    /// windows carry whatever executable draws them. False until the Start Menu has been read.
+    /// </summary>
+    /// <remarks>One with arguments is a part of the application, a browser's profile say, and not it.</remarks>
+    public bool StartsAs(string executable, string appId) =>
+        _shortcuts?.Values.Any(s => s.Arguments.Length == 0 && AppIdentity.Same(s.AppId, appId) && AppIdentity.Same(s.Target, executable)) == true;
 
     /// <summary>The names a shortcut for this application might be filed under.</summary>
     internal static IEnumerable<string?> Names(string? displayName, string? executablePath)
@@ -197,7 +210,7 @@ internal sealed class ShortcutResolver
             (string path, string arguments, string iconPath, _) = ShellLinkInterop.Describe(link);
             if (string.IsNullOrWhiteSpace(path)) return null;
 
-            return new AppShortcut(path, arguments, iconPath);
+            return new AppShortcut(path, arguments, iconPath, ShellLinkInterop.AppUserModelId(link).Trim());
         }
         catch (COMException)
         {

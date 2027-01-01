@@ -306,6 +306,12 @@ internal sealed class UmbraSettings
     /// </remarks>
     public string Monitor { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The chosen monitor's own ID, which stays with it when Windows renumbers the displays. Empty
+    /// for the primary, and in settings from before it was kept. See <see cref="Shell.MonitorChoice"/>.
+    /// </summary>
+    public string MonitorId { get; set; } = string.Empty;
+
     /// <summary>Whether Umbra asks GitHub once a day if there is a newer version.</summary>
     /// <remarks>
     /// On by default, the project owner's choice: nobody finds a switch for something they do not
@@ -449,6 +455,10 @@ internal sealed class UmbraSettings
                 Monitor = value;
                 break;
 
+            case "monitorid":
+                MonitorId = value;
+                break;
+
             case "checkforupdates":
                 if (bool.TryParse(value, out bool checkForUpdates)) CheckForUpdates = checkForUpdates;
                 else Unusable(key, value);
@@ -566,7 +576,7 @@ internal sealed class UmbraSettings
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllLines(path, Serialise());
+            AtomicFile.WriteAllLines(path, Serialise());
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -628,6 +638,8 @@ internal sealed class UmbraSettings
         "",
         @"# Device name of the monitor to occupy, e.g. \\.\DISPLAY1. Empty means the primary.",
         $"monitor = {Monitor}",
+        "# The same monitor's own ID, used first because Windows can renumber the names above.",
+        $"monitorId = {MonitorId}",
         "",
         "# Ask GitHub once a day whether there is a newer Umbra. It never installs one by itself.",
         $"checkForUpdates = {CheckForUpdates.ToString().ToLowerInvariant()}",
@@ -677,6 +689,7 @@ internal sealed class UmbraSettings
         ApplicationIcons = ApplicationIcons,
         Tray = Tray,
         Monitor = Monitor,
+        MonitorId = MonitorId,
         CheckForUpdates = CheckForUpdates,
         SettingsHintShown = SettingsHintShown,
         HoverAccent = HoverAccent,

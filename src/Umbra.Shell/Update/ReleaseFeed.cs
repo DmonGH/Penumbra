@@ -24,21 +24,28 @@ internal sealed record Release(
 /// </para>
 /// <para>
 /// <b>Nothing in the answer is trusted further than it has to be.</b> The page address is built
-/// here from the tag, the download has to be one of this repository's own, and what is downloaded
+/// here from the tag, the download has to be one of this owner's own, and what is downloaded
 /// is checked again by <see cref="UpdateSignature"/> before it is ever run.
 /// </para>
 /// </remarks>
 internal static partial class ReleaseFeed
 {
-    public const string Repository = "https://github.com/alharethh/Umbra";
-    public const string Url = "https://api.github.com/repos/alharethh/Umbra/releases?per_page=10";
+    public const string Repository = "https://github.com/DmonGH/Umbra";
+
+    /// <summary>
+    /// What a download address has to begin with. The owner and not the repository: GitHub sends a
+    /// renamed repository's feed on from the old address, but the downloads in it carry the new name.
+    /// </summary>
+    public const string DownloadsUnder = "https://github.com/DmonGH/";
+
+    public const string Url = "https://api.github.com/repos/DmonGH/Umbra/releases?per_page=10";
 
     /// <summary>The newest release above <paramref name="current"/> that can be downloaded, or null.</summary>
     /// <param name="json">GitHub's answer.</param>
     /// <param name="current">The version running.</param>
     /// <param name="downloadsUnder">What a download address has to begin with.</param>
     /// <exception cref="JsonException">The answer is not a list of releases.</exception>
-    public static Release? Newest(string json, Version current, string downloadsUnder = Repository + "/releases/download/")
+    public static Release? Newest(string json, Version current, string downloadsUnder = DownloadsUnder)
     {
         using JsonDocument document = JsonDocument.Parse(json);
         if (document.RootElement.ValueKind != JsonValueKind.Array) throw new JsonException("not a list of releases");

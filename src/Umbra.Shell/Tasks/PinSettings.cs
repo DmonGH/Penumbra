@@ -71,6 +71,19 @@ internal sealed class PinSettings
     /// <summary>Raised when the set or order of pins changes.</summary>
     public event Action? Changed;
 
+    /// <summary>
+    /// Raised when a row has put the pins in a different order, with the row that did it. With a
+    /// bar on every monitor the others have to follow, or the next window to open would have one
+    /// of them put its old order back.
+    /// </summary>
+    public event Action<object?>? Reordered;
+
+    /// <summary>
+    /// Raised when a pin has taken a new key, with the old and the new one, so that every row
+    /// keeps its place rather than only the one that noticed.
+    /// </summary>
+    public event Action<string, string>? Rekeyed;
+
     /// <summary>The pinned applications, in bar order.</summary>
     public IReadOnlyList<PinnedApp> Pins => _pins;
 
@@ -91,7 +104,17 @@ internal sealed class PinSettings
     public void Pin(ApplicationWindow window, PackagedAppNames? packagedNames = null)
     {
         string? key = AppIdentity.For(window);
+
+        // Steam's window runs Steam's helper, which starts nothing by itself.
+        string? owner = HelperApp.OwnerOf(window.WinFileName);
+        if (owner is not null && AppIdentity.Same(key, window.WinFileName)) key = owner;
+
         if (key is null || IsPinned(key)) return;
+        if (owner is not null)
+        {
+            PinExecutable(key, owner);
+            return;
+        }
 
         PackagedAppNames names = packagedNames ?? PackagedAppNames.Shared;
         string? packagedName = names.Lookup(window.AppUserModelID);
@@ -218,14 +241,19 @@ internal sealed class PinSettings
     /// <see cref="WindowsTaskbarPins.ForgetUnusedShortcuts"/> tidies it at the next start, because
     /// with a bar on every monitor another bar's list may be about to take it.
     /// </remarks>
-    public int AddImported(IEnumerable<PinnedApp> pins)
+    public int AddImported(IEnumerable<PinnedApp> pins, PackagedExecutable? packages = null)
     {
+        packages ??= PackagedExecutable.Shared;
         int added = 0;
 
         foreach (PinnedApp pin in pins)
         {
             if (IsPinned(pin.Key)) continue;
             if (_pins.Any(p => IsSamePin(p, pin))) continue;
+
+            // Already pinned from its window, which names the executable inside the package.
+            if (pin.IsPackaged && _pins.Any(p => !p.IsPackaged && !p.IsShortcut && AppIdentity.Same(packages.AppIdFor(p.Path), pin.Key)))
+                continue;
 
             _pins.Add(pin);
             added++;
@@ -300,7 +328,14 @@ internal sealed class PinSettings
         // executable does; Windows points it at wherever the application is.
         if (_pins[index].IsShortcut) return false;
 
+        path = HelperApp.OwnerOf(path) ?? path;
         if (string.Equals(_pins[index].Path, path, StringComparison.OrdinalIgnoreCase)) return false;
+
+        // Another program of the same application, and the one that is pinned is still there. It has
+        // not moved; taking the other's path would leave a pin that starts the wrong thing.
+        if (!AppIdentity.Same(Path.GetFileName(_pins[index].Path), Path.GetFileName(path)) &&
+            File.Exists(_pins[index].Path) && HelperApp.OwnerOf(_pins[index].Path) is null)
+            return false;
 
         _pins[index] = _pins[index] with { Path = path };
         Write();
@@ -340,6 +375,7 @@ internal sealed class PinSettings
         {
             _pins.RemoveAt(index);
             Write();
+            Rekeyed?.Invoke(oldKey, newKey);
             return true;
         }
 
@@ -347,6 +383,7 @@ internal sealed class PinSettings
         Write();
 
         BringUpLog.Write($"pin adopted moved application: {_pins[index].Name} -> {newKey}");
+        Rekeyed?.Invoke(oldKey, newKey);
         return true;
     }
 
@@ -385,6 +422,7 @@ internal sealed class PinSettings
     /// being dropped: the file is the user's layout and must not lose entries to a row that has not
     /// caught up.
     /// </param>
+    /// <param name="source">The row asking, passed on with <see cref="Reordered"/>.</param>
     /// <returns>True when the order actually changed.</returns>
     /// <remarks>
     /// Writing is deliberately not part of this. A drag crosses every position between where it
@@ -392,7 +430,7 @@ internal sealed class PinSettings
     /// handler for orders the user never chose. The drag reorders as the pointer moves and calls
     /// <see cref="Persist"/> once on drop.
     /// </remarks>
-    public bool Reorder(IEnumerable<string> keys)
+    public bool Reorder(IEnumerable<string> keys, object? source = null)
     {
         ArgumentNullException.ThrowIfNull(keys);
 
@@ -411,6 +449,7 @@ internal sealed class PinSettings
         _pins.Clear();
         _pins.AddRange(reordered);
 
+        Reordered?.Invoke(source);
         return true;
     }
 
@@ -442,7 +481,8 @@ internal sealed class PinSettings
             {
                 if (line.StartsWith('#') || line.Trim().Length == 0) continue;
 
-                string[] parts = line.Split('|');
+                // The name is last and may be a window title, so a | in it is the name's own.
+                string[] parts = line.Split('|', 3);
                 if (parts.Length < 1 || parts[0].Trim().Length == 0) continue;
 
                 _pins.Add(new PinnedApp(
@@ -475,10 +515,10 @@ internal sealed class PinSettings
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
 
             List<string> lines = ["# Pinned applications, in bar order. key|path|name"];
-            lines.AddRange(_pins.Select(p => $"{p.Key}|{p.Path}|{p.Name}"));
+            lines.AddRange(_pins.Select(p => $"{p.Key}|{p.Path}|{p.Name.ReplaceLineEndings(" ")}"));
 
             // Names can be window titles, which can hold a lone surrogate. See TextEncoding.
-            File.WriteAllLines(_path, lines, TextEncoding.Utf8);
+            AtomicFile.WriteAllLines(_path, lines);
         }
         catch (IOException e)
         {

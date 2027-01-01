@@ -18,8 +18,8 @@ namespace Umbra.Shell.Update;
 /// renewed every year and an update signed with the next one must still be accepted.
 /// </para>
 /// <para>
-/// A copy with no signature of its own, which is any build from source, has nothing to compare
-/// with, so it never updates itself: it is given the download page.
+/// A copy with no signature of its own, which is every build of this fork, has no publisher to
+/// compare with and goes by the release's hash. See <see cref="Refusal"/>.
 /// </para>
 /// </remarks>
 internal static class UpdateSignature
@@ -49,6 +49,24 @@ internal static class UpdateSignature
             BringUpLog.Write(e, "update: could not read the signer");
             return null;
         }
+    }
+
+    /// <summary>
+    /// Why a download may not replace this copy, or null when it may.
+    /// </summary>
+    /// <param name="own">Who signed this copy, null when nobody did.</param>
+    /// <param name="publisher">Who signed the download.</param>
+    /// <param name="sha256">The hash GitHub gives for it, which it has already been checked against.</param>
+    /// <remarks>
+    /// A signed copy takes only its own publisher's. This fork's builds are not signed, so an
+    /// unsigned copy goes by the hash instead: what arrived is what the fork's release holds. That
+    /// trusts whoever can publish a release there, which a signature would not.
+    /// </remarks>
+    public static string? Refusal(string? own, string? publisher, string? sha256)
+    {
+        if (own is not null) return IsSamePublisher(own, publisher) ? null : $"its publisher is '{publisher}'";
+
+        return sha256 is null ? "it is not signed and GitHub gives no hash for it" : null;
     }
 
     /// <summary>Whether <paramref name="publisher"/> may replace a copy published by <paramref name="own"/>.</summary>
