@@ -30,8 +30,8 @@ internal sealed record Release(
 /// </remarks>
 internal static partial class ReleaseFeed
 {
-    public const string Repository = "https://github.com/alharethh/Umbra";
-    public const string Url = "https://api.github.com/repos/alharethh/Umbra/releases?per_page=10";
+    public const string Repository = "https://github.com/DmonGH/Umbra";
+    public const string Url = "https://api.github.com/repos/DmonGH/Umbra/releases?per_page=10";
 
     /// <summary>The newest release above <paramref name="current"/> that can be downloaded, or null.</summary>
     /// <param name="json">GitHub's answer.</param>

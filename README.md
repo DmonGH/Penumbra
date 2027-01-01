@@ -203,9 +203,10 @@ your own account's startup programs, where Task Manager's *Startup apps* page ca
 off.
 
 **It tells you when there is a new version, and updates when you say so** (from 0.8.0). Press
-*Update now* and Umbra downloads it, checks that it is signed by the same publisher and swaps it in,
-with your settings kept. If the new version does not start, the old one comes back. The zip, winget
-and self-built copies get a link to the download page instead. To find out, Umbra asks GitHub once
+*Update now* and Umbra downloads it, checks it and swaps it in, with your settings kept. This fork's
+builds come from [its own releases](https://github.com/DmonGH/Umbra/releases) and are not signed, so
+what is checked is GitHub's SHA-256 of the file. If the new version does not start, the old one
+comes back. The zip and winget copies get a link to the download page instead. To find out, Umbra asks GitHub once
 a day which release is the newest. That is the only time it goes online by itself, it sends nothing
 about you or your PC, and GitHub sees your IP address as any website does. Settings → *Updates*
 turns it off.

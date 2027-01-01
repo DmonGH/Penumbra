@@ -33,7 +33,7 @@ internal sealed class UpdateWorld(Func<Task> untilConvenient, Func<string> barPl
         ReleaseFeed.Url;
 
     /// <summary>
-    /// The standalone exe, signed, in a folder that can be written to, and not one that a package
+    /// The standalone exe, in a folder that can be written to, and not one that a package
     /// manager keeps the books on.
     /// </summary>
     /// <remarks>
@@ -52,19 +52,12 @@ internal sealed class UpdateWorld(Func<Task> untilConvenient, Func<string> barPl
             home is null ? "its place is not known"
             : !IsStandalone ? "it is not the standalone exe"
             : home.Contains(@"\WinGet\", StringComparison.OrdinalIgnoreCase) ? "winget installed it"
-            : !Trusted ? "it is not signed"
             : !CanWriteBeside(home) ? "its folder cannot be written to"
             : null;
 
         if (against is not null) BringUpLog.Write($"update: this copy cannot update itself, {against}");
         return against is null;
     }
-
-    private bool Trusted =>
-#if DEBUG
-        DevUnsigned ||
-#endif
-        _publisher is not null;
 
 #pragma warning disable IL3000 // Empty inside a single file, which is the question.
     private static bool IsStandalone => typeof(UpdateWorld).Assembly.Location.Length == 0;
@@ -108,8 +101,7 @@ internal sealed class UpdateWorld(Func<Task> untilConvenient, Func<string> barPl
 #if DEBUG
         if (DevUnsigned) return null;
 #endif
-        string? publisher = UpdateSignature.PublisherOf(path);
-        return UpdateSignature.IsSamePublisher(_publisher, publisher) ? null : $"its publisher is '{publisher}'";
+        return UpdateSignature.Refusal(_publisher, UpdateSignature.PublisherOf(path), release.Sha256);
     });
 
     public async Task<bool> HandOverAsync(string path, Release release)
