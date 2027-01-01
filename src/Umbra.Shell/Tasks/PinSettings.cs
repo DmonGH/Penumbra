@@ -104,7 +104,17 @@ internal sealed class PinSettings
     public void Pin(ApplicationWindow window, PackagedAppNames? packagedNames = null)
     {
         string? key = AppIdentity.For(window);
+
+        // Steam's window runs Steam's helper, which starts nothing by itself.
+        string? owner = HelperApp.OwnerOf(window.WinFileName);
+        if (owner is not null && AppIdentity.Same(key, window.WinFileName)) key = owner;
+
         if (key is null || IsPinned(key)) return;
+        if (owner is not null)
+        {
+            PinExecutable(key, owner);
+            return;
+        }
 
         PackagedAppNames names = packagedNames ?? PackagedAppNames.Shared;
         string? packagedName = names.Lookup(window.AppUserModelID);
@@ -318,7 +328,14 @@ internal sealed class PinSettings
         // executable does; Windows points it at wherever the application is.
         if (_pins[index].IsShortcut) return false;
 
+        path = HelperApp.OwnerOf(path) ?? path;
         if (string.Equals(_pins[index].Path, path, StringComparison.OrdinalIgnoreCase)) return false;
+
+        // Another program of the same application, and the one that is pinned is still there. It has
+        // not moved; taking the other's path would leave a pin that starts the wrong thing.
+        if (!AppIdentity.Same(Path.GetFileName(_pins[index].Path), Path.GetFileName(path)) &&
+            File.Exists(_pins[index].Path) && HelperApp.OwnerOf(_pins[index].Path) is null)
+            return false;
 
         _pins[index] = _pins[index] with { Path = path };
         Write();

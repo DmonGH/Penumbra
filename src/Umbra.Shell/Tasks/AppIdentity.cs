@@ -112,13 +112,24 @@ internal static class AppIdentity
     /// is its pin. Not one with an app ID of its own: that one has said what it is.
     /// </para>
     /// </remarks>
-    public static string? PinOf(string key, string? executable, string? processAppId, IReadOnlyList<PinnedApp> pins)
+    /// <param name="owner">The application the executable is a helper of. See <see cref="HelperApp"/>.</param>
+    /// <param name="startsAs">
+    /// Whether a shortcut that starts the first argument declares the second as its app ID. It is how
+    /// Windows joins a window to a pin when they run different executables.
+    /// </param>
+    public static string? PinOf(
+        string key, string? executable, string? processAppId, IReadOnlyList<PinnedApp> pins,
+        string? owner = null, Func<string, string, bool>? startsAs = null)
     {
         if (pins.Any(p => Same(p.Key, key))) return null;
         if (pins.FirstOrDefault(p => Same(p.Key, processAppId)) is { } packaged) return packaged.Key;
-        if (!Same(key, executable)) return null;
 
-        return pins.FirstOrDefault(p => !p.IsPackaged && !p.IsShortcut && Same(p.Path, executable))?.Key;
+        List<PinnedApp> programs = [.. pins.Where(p => !p.IsPackaged && !p.IsShortcut)];
+        if (programs.Find(p => Same(p.Path, owner)) is { } owning) return owning.Key;
+
+        return Same(key, executable)
+            ? programs.Find(p => Same(p.Path, executable))?.Key
+            : startsAs is null ? null : programs.Find(p => startsAs(p.Path, key))?.Key;
     }
 
     /// <summary>

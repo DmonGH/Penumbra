@@ -157,6 +157,7 @@ internal sealed class TaskbarModel : IDisposable
 
         RelocatePackagedPins();
         MergePackagedPins();
+        MergeHelperPins();
         AdoptMovedApplications(running.Keys);
         AdoptRunningIdentities(running);
         AdoptShortcutTargets(running.Keys);
@@ -443,6 +444,35 @@ internal sealed class TaskbarModel : IDisposable
         }
     }
 
+    /// <summary>
+    /// Points a pin made from a helper's window at the application, which is what can be started,
+    /// and drops it when the application is pinned already. See <see cref="HelperApp"/>.
+    /// </summary>
+    private void MergeHelperPins()
+    {
+        foreach (PinnedApp pin in _pins.Pins.ToList())
+        {
+            if (pin.IsPackaged || pin.IsShortcut || HelperApp.OwnerOf(pin.Path) is not { } owner) continue;
+
+            string key = _pins.Pins.FirstOrDefault(p => !ReferenceEquals(p, pin) && AppIdentity.Same(p.Path, owner))?.Key
+                ?? (AppIdentity.Same(pin.Key, pin.Path) ? owner : pin.Key);
+
+            if (AppIdentity.Same(key, pin.Key)) _pins.UpdatePath(pin.Key, owner);
+            else if (_pins.Rekey(pin.Key, key, owner)) _order.Rename(pin.Key, key);
+        }
+    }
+
+    /// <summary>Reads the Start Menu the first time a window might be known only by it, and looks again after.</summary>
+    private void IndexShortcutsOnce()
+    {
+        if (_indexAsked || _shortcuts.IsIndexed) return;
+
+        _indexAsked = true;
+        _shortcuts.IndexInBackground(() => _dispatcher.BeginInvoke(new Action(Rebuild)));
+    }
+
+    private bool _indexAsked;
+
     private readonly Func<ApplicationWindow, string?> _processAppId;
 
     // A process keeps its app ID for life, and this is asked on every window event.
@@ -463,7 +493,13 @@ internal sealed class TaskbarModel : IDisposable
                     ? _processAppIds.GetValue(window, w => _processAppId(w) ?? string.Empty)
                     : null;
 
-                if (AppIdentity.PinOf(key, window.WinFileName, processId, _pins.Pins) is not { } pin) continue;
+                if (AppIdentity.PinOf(
+                        key, window.WinFileName, processId, _pins.Pins,
+                        HelperApp.OwnerOf(window.WinFileName), _shortcuts.StartsAs) is not { } pin)
+                {
+                    if (!AppIdentity.Same(key, window.WinFileName)) IndexShortcutsOnce();
+                    continue;
+                }
 
                 windows.Remove(window);
                 if (!running.TryGetValue(pin, out List<ApplicationWindow>? own)) running[pin] = own = [];

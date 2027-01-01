@@ -328,7 +328,8 @@ internal sealed class TaskbarSlot : INotifyPropertyChanged
         get
         {
             foreach (ApplicationWindow window in _windows)
-                if (!string.IsNullOrWhiteSpace(window.WinFileName)) return window.WinFileName;
+                if (!string.IsNullOrWhiteSpace(window.WinFileName))
+                    return HelperApp.OwnerOf(window.WinFileName) ?? window.WinFileName;
 
             return string.IsNullOrWhiteSpace(Pin?.Path) ? null : Pin.Path;
         }
