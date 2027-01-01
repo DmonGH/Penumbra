@@ -82,11 +82,21 @@
                                               HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />
 
-                            <ContentPresenter Grid.Column="1"
-                                              ContentSource="Header"
-                                              VerticalAlignment="Center"
-                                              Margin="0,0,28,0"
-                                              RecognizesAccessKey="True" />
+                            <!--
+                                Text rather than a ContentPresenter, for two reasons. Jump list
+                                entries are page titles of any length, and one long title made the
+                                menu as wide as the screen; Windows cuts them short too. And access
+                                keys have to stay off: they swallow the first underscore of a title
+                                ("r/OLED_Gaming"), and the bar's menus never have the keyboard.
+                            -->
+                            <TextBlock x:Name="HeaderText"
+                                       Grid.Column="1"
+                                       Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
+                                       MaxWidth="320"
+                                       TextTrimming="CharacterEllipsis"
+                                       HorizontalAlignment="Left"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,28,0" />
 
                             <TextBlock Grid.Column="2"
                                        Text="{TemplateBinding InputGestureText}"

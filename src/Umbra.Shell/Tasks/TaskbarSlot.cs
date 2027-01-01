@@ -506,9 +506,26 @@ internal sealed class TaskbarSlot : INotifyPropertyChanged
             if (Pin is not null && _packages.Locate(Pin.Path) is { } installed)
                 return (installed.Executable, string.Empty);
 
-            return Shortcut() is { } shortcut ? (shortcut.Target, shortcut.Arguments) : null;
+            if (Shortcut() is { } shortcut) return (shortcut.Target, shortcut.Arguments);
+
+            return RunningExecutableFor(Key, Pin is null ? ExecutablePath : null) is { } running
+                ? (running, string.Empty)
+                : null;
         }
     }
+
+    /// <summary>
+    /// The program a running, unpinned application was started from, where starting that file is
+    /// the way to get another copy of it. Null for a packaged application, which is activated by
+    /// its ID, and for the UWP frame host, which is not the application at all.
+    /// </summary>
+    /// <remarks>
+    /// Without this, an application with neither a pin nor a Start Menu shortcut had no target: its
+    /// path went to <c>ActivateApplication</c>, which takes only app IDs and fails without a word.
+    /// A middle click, Shift+click and the application's own entry in its menu all did nothing.
+    /// </remarks>
+    internal static string? RunningExecutableFor(string key, string? executable) =>
+        !IsPackagedAppId(key) && UsableIconSource(executable) ? executable : null;
 
     /// <summary>The Start Menu shortcut for this application, looked up at most once.</summary>
     private AppShortcut? Shortcut()
