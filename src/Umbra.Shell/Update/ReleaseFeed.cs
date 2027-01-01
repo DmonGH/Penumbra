@@ -30,8 +30,7 @@ internal sealed record Release(
 /// </remarks>
 internal static partial class ReleaseFeed
 {
-    /// <summary>GitHub sends this on to the new name once the repository is renamed Penumbra.</summary>
-    public const string Repository = "https://github.com/DmonGH/Umbra";
+    public const string Repository = "https://github.com/DmonGH/Penumbra";
 
     /// <summary>
     /// What a download address has to begin with. The owner and not the repository: GitHub sends a
@@ -39,7 +38,7 @@ internal static partial class ReleaseFeed
     /// </summary>
     public const string DownloadsUnder = "https://github.com/DmonGH/";
 
-    public const string Url = "https://api.github.com/repos/DmonGH/Umbra/releases?per_page=10";
+    public const string Url = "https://api.github.com/repos/DmonGH/Penumbra/releases?per_page=10";
 
     /// <summary>The newest release above <paramref name="current"/> that can be downloaded, or null.</summary>
     /// <param name="json">GitHub's answer.</param>

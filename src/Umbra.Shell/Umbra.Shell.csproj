@@ -53,7 +53,7 @@
     <!--
       Umbra's own windows - settings, the heatmap, the motion speed tool - appear on the
       taskbar, and without this they appear with the generic placeholder icon.
-      Assets/logo.svg is the canonical artwork; umbra.ico is rendered from it at nine sizes.
+      Assets/logo.svg is the canonical artwork; umbra.ico is rendered from it by tools/make-logo.js.
     -->
     <ApplicationIcon>Assets\umbra.ico</ApplicationIcon>
     <!-- An application, not a library: no XML docs to generate. -->

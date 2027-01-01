@@ -64,7 +64,7 @@ public class UpdateFeedTests
 
     [Theory]
     [InlineData("https://example.com/Umbra.exe")]
-    [InlineData("http://github.com/DmonGH/Umbra/releases/download/v0.9.0/Umbra.exe")]
+    [InlineData("http://github.com/DmonGH/Penumbra/releases/download/v0.9.0/Umbra.exe")]
     [InlineData("https://github.com/alharethh/Umbra/releases/download/v0.9.0/Umbra.exe")]
     [InlineData("https://github.com/DmonGHx/Umbra/releases/download/v0.9.0/Umbra.exe")]
     [InlineData("https://github.com/someone/Umbra/releases/download/v0.9.0/Umbra.exe")]

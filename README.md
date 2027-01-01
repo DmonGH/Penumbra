@@ -178,7 +178,7 @@ to install. Right-click an empty part of the bar for Settings.
 Or build it, which needs the [.NET 10 SDK](https://dotnet.microsoft.com/download):
 
 ```bash
-git clone https://github.com/DmonGH/Umbra.git Penumbra
+git clone https://github.com/DmonGH/Penumbra.git
 cd Penumbra
 dotnet publish src\Umbra.Shell -c Release -o artifacts\Umbra
 artifacts\Umbra\Umbra.exe
