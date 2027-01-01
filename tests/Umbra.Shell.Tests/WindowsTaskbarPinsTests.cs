@@ -131,6 +131,19 @@ public sealed class WindowsTaskbarPinsTests : IDisposable
         Assert.True(pin!.IsPackaged);
     }
 
+    /// <summary>A desktop application pinned out of the Apps folder is its executable, shortcut or not.</summary>
+    [Fact]
+    public void A_Bare_Executable_Needs_No_Shortcut()
+    {
+        PinnedApp? pin = Decide(new WindowsPin(null, null, @"C:\Apps\Tool.exe", "", "", "Tool"), @"C:\Apps\Tool.exe");
+
+        Assert.Equal(new PinnedApp(@"C:\Apps\Tool.exe", @"C:\Apps\Tool.exe", "Tool"), pin);
+    }
+
+    [Fact]
+    public void File_Explorer_Comes_Over_From_The_Apps_Folder_Too() =>
+        Assert.Equal(Explorer, Decide(new WindowsPin(null, WindowsTaskbarPins.ExplorerAppId, "", "", "", "File Explorer"))?.Key);
+
     /// <summary>ActivateApplication starts packaged IDs only, and PinPresence can look up nothing else.</summary>
     [Fact]
     public void An_Apps_Folder_Entry_That_Is_Not_A_Packaged_Id_Is_Skipped()

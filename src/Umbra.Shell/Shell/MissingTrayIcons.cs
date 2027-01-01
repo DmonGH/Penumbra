@@ -136,7 +136,7 @@ internal static class MissingTrayIcons
         return asked;
     }
 
-    private static string? KnownFolder(Guid id)
+    internal static string? KnownFolder(Guid id)
     {
         if (SHGetKnownFolderPath(id, 0, IntPtr.Zero, out IntPtr path) != 0) return null;
         try { return Marshal.PtrToStringUni(path); }

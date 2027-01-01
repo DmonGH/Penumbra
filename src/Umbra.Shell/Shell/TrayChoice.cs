@@ -371,10 +371,9 @@ internal sealed class TrayChoice
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllLines(
+            AtomicFile.WriteAllLines(
                 _path,
-                [$"{ShowAllKey} = {ShowAll.ToString().ToLowerInvariant()}", .. _onBar.Select(Escape)],
-                TextEncoding.Utf8);
+                [$"{ShowAllKey} = {ShowAll.ToString().ToLowerInvariant()}", .. _onBar.Select(Escape)]);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

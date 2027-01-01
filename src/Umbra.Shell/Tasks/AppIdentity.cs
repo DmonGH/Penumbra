@@ -74,9 +74,51 @@ internal static class AppIdentity
             if (!keys.Any(k => Same(k, key))) keys.Add(key);
         }
 
-        if (keys.Count != 1) return null;
+        return BaseIdentity(keys) is { } own && !Same(own, path) ? own : null;
+    }
 
-        return Same(keys[0], path) ? null : keys[0];
+    /// <summary>
+    /// Which of one executable's identities is the application itself, or null when none stands out.
+    /// </summary>
+    /// <remarks>
+    /// A browser's installed web applications run its executable as <c>Chrome._crx_…</c> beside its
+    /// own <c>Chrome</c>. Giving up on two identities left the browser's pin and its running icon
+    /// side by side, and taking a web application's because it was the only one open handed it the
+    /// browser's pin for good. So a web application's never counts, and of several the one that all
+    /// the rest extend does.
+    /// </remarks>
+    private static string? BaseIdentity(List<string> keys)
+    {
+        List<string> own = [.. keys.Where(k => !k.Contains("._crx_", StringComparison.OrdinalIgnoreCase))];
+
+        return own.Find(k => own.All(o => Same(o, k) || o.StartsWith(k + ".", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>
+    /// The pin a running window belongs to, when the window's own identity is not any pin's.
+    /// </summary>
+    /// <param name="key">What the window is grouped under: its app ID, or its executable.</param>
+    /// <param name="executable">The executable it runs.</param>
+    /// <param name="processAppId">The app ID of its process. Packaged applications only.</param>
+    /// <remarks>
+    /// <para>
+    /// A packaged desktop application (Notepad, Terminal, the new Outlook) is pinned by its app ID,
+    /// but its windows carry none; only its process does. Its window was therefore grouped by its
+    /// executable and drawn as a second icon beside the pin.
+    /// </para>
+    /// <para>
+    /// The other case is a window that has not been given its app ID yet, which applications do a
+    /// moment after opening it. Until then it is only its executable, and a pin of that executable
+    /// is its pin. Not one with an app ID of its own: that one has said what it is.
+    /// </para>
+    /// </remarks>
+    public static string? PinOf(string key, string? executable, string? processAppId, IReadOnlyList<PinnedApp> pins)
+    {
+        if (pins.Any(p => Same(p.Key, key))) return null;
+        if (pins.FirstOrDefault(p => Same(p.Key, processAppId)) is { } packaged) return packaged.Key;
+        if (!Same(key, executable)) return null;
+
+        return pins.FirstOrDefault(p => !p.IsPackaged && !p.IsShortcut && Same(p.Path, executable))?.Key;
     }
 
     /// <summary>

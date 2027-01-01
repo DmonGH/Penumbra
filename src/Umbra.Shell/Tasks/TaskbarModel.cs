@@ -43,8 +43,10 @@ internal sealed class TaskbarModel : IDisposable
         PackagedAppNames? packagedNames = null,
         PackagedExecutable? packages = null,
         PinPresence? presence = null,
-        Func<long>? clock = null)
+        Func<long>? clock = null,
+        Func<ApplicationWindow, string?>? processAppId = null)
     {
+        _processAppId = processAppId ?? (window => ProcessAppId.For(window.Handle));
         _windows = windows;
         _pins = pins;
         _packagedNames = packagedNames ?? PackagedAppNames.Shared;
@@ -57,6 +59,8 @@ internal sealed class TaskbarModel : IDisposable
             observable.CollectionChanged += OnWindowsChanged;
 
         _pins.Changed += OnPinsChanged;
+        _pins.Reordered += OnPinsReordered;
+        _pins.Rekeyed += OnPinRekeyed;
         Rebuild();
     }
 
@@ -119,6 +123,8 @@ internal sealed class TaskbarModel : IDisposable
             observable.CollectionChanged -= OnWindowsChanged;
 
         _pins.Changed -= OnPinsChanged;
+        _pins.Reordered -= OnPinsReordered;
+        _pins.Rekeyed -= OnPinRekeyed;
         _recheck?.Stop();
 
         foreach (TaskbarSlot slot in Slots) slot.Detach();
@@ -129,6 +135,20 @@ internal sealed class TaskbarModel : IDisposable
 
     private void OnPinsChanged() => Rebuild();
 
+    // Another bar's row: the pins are shared by every bar, and the order of them has to be too.
+    private void OnPinsReordered(object? source)
+    {
+        if (ReferenceEquals(source, this)) return;
+
+        _followPins = true;
+        Rebuild();
+    }
+
+    private void OnPinRekeyed(string oldKey, string newKey) => _order.Rename(oldKey, newKey);
+
+    /// <summary>Whether the next rebuild takes the pins' order rather than giving it.</summary>
+    private bool _followPins;
+
     private void Rebuild() => Rebuild(persist: true);
 
     private void Rebuild(bool persist)
@@ -136,13 +156,21 @@ internal sealed class TaskbarModel : IDisposable
         Dictionary<string, List<ApplicationWindow>> running = GroupRunningWindows();
 
         RelocatePackagedPins();
+        MergePackagedPins();
         AdoptMovedApplications(running.Keys);
         AdoptRunningIdentities(running);
         AdoptShortcutTargets(running.Keys);
+        GiveWindowsToTheirPins(running);
         RemoveUninstalledPins(running);
         NamePackagedPins();
 
         _order.Reconcile([.. _pins.Pins.Select(p => p.Key)], running.Keys);
+
+        if (_followPins)
+        {
+            _followPins = false;
+            _order.FollowPins([.. _pins.Pins.Select(p => p.Key)]);
+        }
 
         IReadOnlyList<string> order = _order.Keys;
 
@@ -192,7 +220,7 @@ internal sealed class TaskbarModel : IDisposable
         // The pin file records only pins, so their relative order is read back out of the row —
         // that is the one thing the file can carry across a restart about where the user put them.
         // Written only when it actually changed, because this runs on every window event.
-        if (_pins.Reorder(_order.PinnedIn(_pins.IsPinned)) && persist) _pins.Persist();
+        if (_pins.Reorder(_order.PinnedIn(_pins.IsPinned), this) && persist) _pins.Persist();
     }
 
     /// <summary>
@@ -381,10 +409,68 @@ internal sealed class TaskbarModel : IDisposable
         {
             if (!AppIdentity.Same(pin.Key, pin.Path)) continue;
 
-            string? key = AppIdentity.RunningIdentityFor(pin.Path, windows);
+            // An application that updated before its first run under Umbra runs from a newer folder
+            // than the pin names, and has an app ID, so AdoptMovedApplications cannot know it.
+            string path = pin.Path;
+            if (!windows.Any(w => AppIdentity.Same(w.Executable, path)))
+            {
+                bool exists = PathStillExists(path);
+                path = windows.Select(w => w.Executable).FirstOrDefault(e =>
+                    exists ? SquirrelApp.IsNewer(pin.Path, e) : AppIdentity.IsSameApplicationMoved(pin.Path, e)) ?? path;
+            }
+
+            string? key = AppIdentity.RunningIdentityFor(path, windows);
             if (key is null) continue;
 
-            if (_pins.Rekey(pin.Key, key, pin.Path)) _order.Rename(pin.Key, key);
+            if (_pins.Rekey(pin.Key, key, path)) _order.Rename(pin.Key, key);
+        }
+    }
+
+    /// <summary>
+    /// One pin for a packaged application pinned twice: by its executable, from its window, and by
+    /// its app ID, from Windows' taskbar. The app ID's stays; it is the one that outlives an update.
+    /// </summary>
+    private void MergePackagedPins()
+    {
+        if (!_pins.Pins.Any(p => p.IsPackaged)) return;
+
+        foreach (PinnedApp pin in _pins.Pins.ToList())
+        {
+            if (pin.IsPackaged || pin.IsShortcut || _packages.AppIdFor(pin.Path) is not { } appId) continue;
+            if (!_pins.Pins.Any(p => p.IsPackaged && AppIdentity.Same(p.Key, appId))) continue;
+
+            if (_pins.Rekey(pin.Key, appId)) _order.Rename(pin.Key, appId);
+        }
+    }
+
+    private readonly Func<ApplicationWindow, string?> _processAppId;
+
+    // A process keeps its app ID for life, and this is asked on every window event.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ApplicationWindow, string> _processAppIds = [];
+
+    /// <summary>Moves windows grouped under a name of their own to the pin they belong to. See <see cref="AppIdentity.PinOf"/>.</summary>
+    private void GiveWindowsToTheirPins(Dictionary<string, List<ApplicationWindow>> running)
+    {
+        bool anyPackaged = _pins.Pins.Any(p => p.IsPackaged);
+
+        foreach ((string key, List<ApplicationWindow> windows) in running.ToList())
+        {
+            if (_pins.IsPinned(key)) continue;
+
+            foreach (ApplicationWindow window in windows.ToList())
+            {
+                string? processId = anyPackaged
+                    ? _processAppIds.GetValue(window, w => _processAppId(w) ?? string.Empty)
+                    : null;
+
+                if (AppIdentity.PinOf(key, window.WinFileName, processId, _pins.Pins) is not { } pin) continue;
+
+                windows.Remove(window);
+                if (!running.TryGetValue(pin, out List<ApplicationWindow>? own)) running[pin] = own = [];
+                own.Add(window);
+            }
+
+            if (windows.Count == 0) running.Remove(key);
         }
     }
 

@@ -36,6 +36,18 @@ public class PinSettingsTests : IDisposable
     }
 
     [Fact]
+    public void A_Name_Made_Of_A_Window_Title_Survives_A_Restart()
+    {
+        PinSettings pins = Seeded("a", "b");
+        pins.Rename("a", "Inbox | Mail\nsecond line");
+
+        PinSettings again = new(_path);
+
+        Assert.Equal(["a", "b"], Order(again));
+        Assert.Equal("Inbox | Mail second line", again.Pins[0].Name);
+    }
+
+    [Fact]
     public void Reorder_Follows_The_Row()
     {
         PinSettings pins = Seeded("a", "b", "c");

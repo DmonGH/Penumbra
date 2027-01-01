@@ -34,6 +34,17 @@ public class BarOrderTests
     }
 
     [Fact]
+    public void Following_Another_Bar_Moves_Only_The_Pins()
+    {
+        BarOrder order = Row(["a", "b", "c"], "x");
+        order.Move("x", 1);
+
+        order.FollowPins(["c", "a", "b"]);
+
+        Assert.Equal(["c", "x", "a", "b"], Keys(order));
+    }
+
+    [Fact]
     public void A_Newly_Launched_Application_Joins_The_End()
     {
         BarOrder order = Row(["a"], "b");

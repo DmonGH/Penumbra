@@ -114,9 +114,17 @@ public class DropPinTests : IDisposable
     /// Chrome's browser and its installed web applications are all <c>chrome.exe</c>.
     /// </summary>
     [Fact]
-    public void An_Executable_Running_Under_Several_Identities_Adopts_None_Of_Them()
+    public void A_Browser_Running_Beside_Its_Web_Applications_Lends_Its_Own_Identity()
     {
-        (string, string?)[] running = [("Chrome", Chrome), ("Chrome._crx_youtube", Chrome)];
+        (string, string?)[] running = [("Chrome._crx_youtube", Chrome), ("Chrome", Chrome), ("Chrome.UserData.Work", Chrome)];
+
+        Assert.Equal("Chrome", AppIdentity.RunningIdentityFor(Chrome, running));
+    }
+
+    [Fact]
+    public void An_Executable_Running_Under_Unrelated_Identities_Adopts_None_Of_Them()
+    {
+        (string, string?)[] running = [("Contoso.One", Chrome), ("Contoso.Two", Chrome)];
 
         Assert.Null(AppIdentity.RunningIdentityFor(Chrome, running));
     }
