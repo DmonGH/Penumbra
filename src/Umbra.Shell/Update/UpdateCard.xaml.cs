@@ -138,7 +138,7 @@ internal sealed partial class UpdateCard : Window
             case UpdateStage.Downloading:
                 if (fresh)
                 {
-                    Say($"Downloading Umbra {_updates.Release?.Version}", string.Empty, null, null, "Cancel", _updates.Cancel);
+                    Say($"Downloading Penumbra {_updates.Release?.Version}", string.Empty, null, null, "Cancel", _updates.Cancel);
                     Stay(null);
                     Ring.BeginAnimation(EclipseRing.ProgressProperty, null);
                     Ring.Progress = 0;
@@ -149,14 +149,14 @@ internal sealed partial class UpdateCard : Window
                 break;
 
             case UpdateStage.Starting when fresh:
-                Say($"Starting Umbra {_updates.Release?.Version}", "The bar is about to restart.", null, null, null, null);
+                Say($"Starting Penumbra {_updates.Release?.Version}", "The bar is about to restart.", null, null, null, null);
                 Stay(null);
                 Ring.Glide(0.28, 300);
                 Ring.Spin(true);
                 break;
 
             case UpdateStage.Failed when fresh:
-                Say("Umbra wasn't updated", _updates.Problem, "Try again", () => _ = _updates.RetryAsync(), "Close", Leave);
+                Say("Penumbra wasn't updated", _updates.Problem, "Try again", () => _ = _updates.RetryAsync(), "Close", Leave);
                 Stay(Lifetime);
                 Ring.Spin(false);
                 Ring.SetResourceReference(EclipseRing.LitProperty, ThemeResources.Warning);
@@ -176,7 +176,7 @@ internal sealed partial class UpdateCard : Window
 
     private void ShowAvailable()
     {
-        string heading = $"Umbra {_updates.Release?.Version} is out";
+        string heading = $"Penumbra {_updates.Release?.Version} is out";
         if (_updates.CanInstall)
         {
             Say(heading, $"You have {_updates.Current}. Updating takes a moment and keeps all your settings.",
@@ -199,7 +199,7 @@ internal sealed partial class UpdateCard : Window
 
     private void ShowDone()
     {
-        Say("Umbra is up to date", $"You're now on {_updates.Current}.", null, null, null, null);
+        Say("Penumbra is up to date", $"You're now on {_updates.Current}.", null, null, null, null);
         NotesLink.Visibility = Visibility.Visible;
         Actions.Visibility = Visibility.Visible;
         Stay(DoneLifetime);

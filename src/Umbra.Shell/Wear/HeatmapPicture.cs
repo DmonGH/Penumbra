@@ -47,7 +47,7 @@ internal static class HeatmapPicture
     private static readonly Color NameColour = Color.FromRgb(0xB0, 0xF7, 0xFB);
 
     /// <summary>The name drawn in the corner.</summary>
-    public const string Name = "Umbra";
+    public const string Name = "Penumbra";
 
     /// <summary>The caption's text, apart from the name.</summary>
     public static string Caption(double elapsedSeconds, DateTime date)

@@ -376,7 +376,7 @@ public sealed class UpdateServiceTests : IDisposable
         {
             card.ShowBeside(new Rect(-30000, -30000, 1504, 48), BarEdge.Bottom, false);
             Assert.False(card.IsActive);
-            Assert.Equal("Umbra 0.9.0 is out", card.Heading.Text);
+            Assert.Equal("Penumbra 0.9.0 is out", card.Heading.Text);
             Assert.Equal("Update now", card.MainButton.Content);
             Assert.Equal(VerticalAlignment.Bottom, card.Panel.VerticalAlignment);
             Assert.True(card.Panel.ActualHeight < card.ActualHeight - 2 * UpdateCard.Gap, "the card does not fit its window");
@@ -384,7 +384,7 @@ public sealed class UpdateServiceTests : IDisposable
 
             _world.Refusal = "no";
             _service.InstallAsync().Wait();
-            Assert.Equal("Umbra wasn't updated", card.Heading.Text);
+            Assert.Equal("Penumbra wasn't updated", card.Heading.Text);
             Assert.Equal("Try again", card.MainButton.Content);
             Assert.Equal(RingMark.Alert, card.Ring.Mark);
         }

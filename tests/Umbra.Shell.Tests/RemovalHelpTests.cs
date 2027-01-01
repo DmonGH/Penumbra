@@ -26,7 +26,7 @@ public class RemovalHelpTests
     [Fact]
     public void The_Link_Points_At_The_Repository_Front_Page()
     {
-        Assert.StartsWith("https://github.com/alharethh/Umbra#", SettingsWindow.RemovalHelpUrl);
+        Assert.StartsWith(Umbra.Shell.Update.ReleaseFeed.Repository + "#", SettingsWindow.RemovalHelpUrl);
     }
 
     [Theory]

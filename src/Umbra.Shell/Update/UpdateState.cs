@@ -70,7 +70,7 @@ internal sealed class UpdateState(string? path = null)
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             File.WriteAllLines(_path,
             [
-                "# What Umbra's updater remembers. Safe to delete.",
+                "# What Penumbra's updater remembers. Safe to delete.",
                 $"lastCheck = {LastCheckUtc?.ToString("O", CultureInfo.InvariantCulture)}",
                 $"available = {Available}",
                 $"announced = {Announced}",

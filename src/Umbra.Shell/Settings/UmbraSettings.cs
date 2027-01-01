@@ -587,7 +587,7 @@ internal sealed class UmbraSettings
     /// <summary>The file's lines. Separated from <see cref="Save"/> so it can be tested without disk.</summary>
     public IReadOnlyList<string> Serialise() =>
     [
-        "# Umbra settings. Edit by hand if you like; Umbra rewrites this file when you change",
+        "# Penumbra settings. Edit by hand if you like; Penumbra rewrites this file when you change",
         "# anything in its settings window, and drops comments and unknown keys when it does.",
         "",
         "# left | top | right | bottom",
@@ -621,7 +621,7 @@ internal sealed class UmbraSettings
         "# sound. 0 turns it off. Any input brings the bar back at once.",
         string.Create(CultureInfo.InvariantCulture, $"awayAfterMinutes = {AwayAfterMinutes}"),
         "",
-        "# Start Umbra when you sign in. Written to HKCU Run, and visible in Task Manager's",
+        "# Start Penumbra when you sign in. Written to HKCU Run, and visible in Task Manager's",
         "# Startup tab, so it can be turned off from there too.",
         $"startWithWindows = {StartWithWindows.ToString().ToLowerInvariant()}",
         "",
@@ -641,7 +641,7 @@ internal sealed class UmbraSettings
         "# The same monitor's own ID, used first because Windows can renumber the names above.",
         $"monitorId = {MonitorId}",
         "",
-        "# Ask GitHub once a day whether there is a newer Umbra. It never installs one by itself.",
+        "# Ask GitHub once a day whether there is a newer Penumbra. It never installs one by itself.",
         $"checkForUpdates = {CheckForUpdates.ToString().ToLowerInvariant()}",
         "",
         "# Whether the one-time note about right-clicking the bar for settings has been shown.",
@@ -666,7 +666,7 @@ internal sealed class UmbraSettings
         "# barTint: the hue of the resting icons, clock and Start, at their own brightness, so",
         "# it changes the colour and not the wear. A grey such as #808080 means none.",
         $"barTint = {BarTint}",
-        "# Umbra's windows and panels: background, text, and accent.",
+        "# Penumbra's windows and panels: background, text, and accent.",
         $"windowBackground = {WindowBackground}",
         $"windowText = {WindowText}",
         $"windowAccent = {WindowAccent}",

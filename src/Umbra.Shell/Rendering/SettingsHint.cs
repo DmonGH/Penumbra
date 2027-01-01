@@ -65,7 +65,7 @@ internal sealed class SettingsHint : Window
         ShowInTaskbar = false;
         ShowActivated = false;
         Topmost = true;
-        Title = "Umbra hint";
+        Title = "Penumbra hint";
         TextOptions.SetTextRenderingMode(this, TextRenderingMode.Grayscale);
 
         // The theme's colours, by reference, so a hint up while the theme changes follows it.

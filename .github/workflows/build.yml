@@ -1,7 +1,7 @@
 name: Build
 
 # A fix branch gets a test copy to download. Merging to master publishes a release, which is what
-# Settings > Updates in Umbra installs. The run number is the last part of the version, so every
+# Settings > Updates in Penumbra installs. The run number is the last part of the version, so every
 # build is newer than the one before it.
 on:
   push:
@@ -29,16 +29,19 @@ jobs:
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true -p:Version=${{ env.VERSION }} -o out --nologo
 
-      # Umbra refuses an update whose file says another version than its release.
+      # Penumbra refuses an update whose file says another version than its release.
       - name: Check the version
         run: |
           $stamped = ((Get-Item out/Umbra.exe).VersionInfo.ProductVersion -split '\+')[0]
           if ($stamped -ne $env:VERSION) { throw "Umbra.exe says $stamped, expected $env:VERSION" }
 
+      - name: Name it
+        run: Move-Item out/Umbra.exe out/Penumbra.exe
+
       - uses: actions/upload-artifact@v4
         with:
-          name: Umbra-test-build
-          path: out/Umbra.exe
+          name: Penumbra-test-build
+          path: out/Penumbra.exe
           if-no-files-found: error
 
       # After the upload, so a failing test still leaves a build to look at.
@@ -57,14 +60,17 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          name: Umbra-test-build
+          name: Penumbra-test-build
 
-      # The "- " lines are what Umbra lists under "What's new".
+      # The "- " lines are what Penumbra lists under "What's new".
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           last=$(git describe --tags --abbrev=0 --match 'v1.1.*' 2>/dev/null || true)
           git log --no-merges --max-count=10 --format='- %s' ${last:+"$last..HEAD"} > notes.md
-          gh release create "v$VERSION" Umbra.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Umbra $VERSION" --notes-file notes.md
+          # Copies from before the rename only look for Umbra.exe, so the same file goes up twice.
+          cp Penumbra.exe Umbra.exe
+          printf '\n## Downloads\n\nGet `Penumbra.exe`. `Umbra.exe` is the same file, there so that older copies can update.\n' >> notes.md
+          gh release create "v$VERSION" Penumbra.exe Umbra.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Penumbra $VERSION" --notes-file notes.md

@@ -30,6 +30,7 @@ internal sealed record Release(
 /// </remarks>
 internal static partial class ReleaseFeed
 {
+    /// <summary>GitHub sends this on to the new name once the repository is renamed Penumbra.</summary>
     public const string Repository = "https://github.com/DmonGH/Umbra";
 
     /// <summary>
@@ -90,8 +91,9 @@ internal static partial class ReleaseFeed
         return null;
     }
 
-    /// <summary>Both names the standalone exe has had: with the version in it up to 0.7.0, plain since.</summary>
+    /// <summary>Every name the standalone exe has had: with the version in it up to 0.7.0, plain since, Penumbra now.</summary>
     private static bool IsStandalone(string? name, Version version) =>
+        string.Equals(name, "Penumbra.exe", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(name, "Umbra.exe", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(name, $"Umbra-{version}-win-x64.exe", StringComparison.OrdinalIgnoreCase);
 

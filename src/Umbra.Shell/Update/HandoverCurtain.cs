@@ -76,7 +76,7 @@ internal sealed class HandoverCurtain
     {
         Window window = new()
         {
-            Title = "Umbra handover",
+            Title = "Penumbra handover",
             WindowStyle = WindowStyle.None,
             ResizeMode = ResizeMode.NoResize,
             AllowsTransparency = true,

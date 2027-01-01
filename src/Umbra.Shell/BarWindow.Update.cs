@@ -62,9 +62,9 @@ internal partial class BarWindow
         ItemCollection items = ContentRoot.ContextMenu.Items;
         string? header = updates.Release is not { } release ? null : updates.Stage switch
         {
-            UpdateStage.Downloading => $"Downloading Umbra {release.Version}",
-            UpdateStage.Starting => $"Starting Umbra {release.Version}",
-            _ => $"Update to Umbra {release.Version}",
+            UpdateStage.Downloading => $"Downloading Penumbra {release.Version}",
+            UpdateStage.Starting => $"Starting Penumbra {release.Version}",
+            _ => $"Update to Penumbra {release.Version}",
         };
 
         if (header is null)

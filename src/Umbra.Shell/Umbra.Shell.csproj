@@ -36,7 +36,14 @@
   </ItemGroup>
 
   <PropertyGroup>
+    <!--
+      The app is Penumbra, a fork of Umbra. The assembly, %LOCALAPPDATA%\Umbra, the Run entry and
+      the event names keep the old name: installed copies share their settings, pins and update
+      handover with this one through them. The release renames the file to Penumbra.exe.
+    -->
     <AssemblyName>Umbra</AssemblyName>
+    <AssemblyTitle>Penumbra</AssemblyTitle>
+    <Product>Penumbra</Product>
     <RootNamespace>Umbra.Shell</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
 

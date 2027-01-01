@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="src/Umbra.Shell/Assets/logo.png" width="128" alt="Umbra">
+<img src="src/Umbra.Shell/Assets/logo.png" width="128" alt="Penumbra">
 
-# Umbra – OLED Optimized taskbar
+# Penumbra – OLED Optimized taskbar
 
 **A better Windows 11 taskbar, with more features and 260x less burn-in**
 
 **[Download for Windows](../../releases/latest)**
 
-<sub>A fork of [Umbra](https://github.com/alharethh/Umbra) by Al Hareth Salem Adel, with fixes for more than one monitor, pinned apps and Steam. It is not the original author's release.</sub>
+<sub>A fork of [Umbra](https://github.com/alharethh/Umbra) by Al Hareth Salem Adel, with fixes for more than one monitor, pinned apps and Steam. It is not the original author's release. Some files and the settings folder keep the Umbra name, so an existing setup carries over.</sub>
 
 ![Windows 11](https://img.shields.io/badge/Windows%2011-0078D4?logo=windows11&logoColor=white)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
@@ -25,7 +25,7 @@ Taskbar burn-in is the classic way an OLED desktop dies: the same icons, in the 
 hour the machine is on, until their shapes are permanently etched into the panel. It shows up after
 roughly four to five thousand hours of ordinary desk work.
 
-**Umbra puts about 260× less light on those pixels than the Windows 11 taskbar does.** At that rate
+**Penumbra puts about 260× less light on those pixels than the Windows 11 taskbar does.** At that rate
 the same exposure takes several hundred years. Taskbar burn-in stops being something that will
 happen to you.
 
@@ -58,10 +58,10 @@ running at once:
 
 **2. It goes where you want it.** Left, right, top or bottom, switchable while it is running, as a
 real space-reserving AppBar that maximised windows respect. Windows 11 can move its own taskbar from
-version 26H2 on; Umbra does it on earlier versions too, at any size. [RetroBar](https://github.com/dremin/retrobar)
+version 26H2 on; Penumbra does it on earlier versions too, at any size. [RetroBar](https://github.com/dremin/retrobar)
 does this too, and does it well — if a classic taskbar on any edge is all you are after, start there.
 
-**And it will show you its own damage.** Umbra records how much light every pixel of its own
+**And it will show you its own damage.** Penumbra records how much light every pixel of its own
 rectangle has emitted, weighted the way burn-in actually accumulates rather than linearly, and
 draws you the map. No other taskbar can tell you what it has been doing to your screen.
 
@@ -81,7 +81,7 @@ scales — not as plain brightness.
 | | wear per pixel |
 | :---- | ----: |
 | Windows 11 taskbar icon, full colour | 0.2763 |
-| Umbra icon, duty-weighted over a normal day | 0.0011 |
+| Penumbra icon, duty-weighted over a normal day | 0.0011 |
 | **Reduction** | **262×** |
 
 The figure moves with how much of your day the pointer spends on the bar: **660×** if you barely
@@ -172,14 +172,14 @@ And the rest of what a taskbar owes you:
 
 ## Install
 
-Download `Umbra.exe` from the [latest release](../../releases/latest) and run it. It is one file with nothing
+Download `Penumbra.exe` from the [latest release](../../releases/latest) and run it. It is one file with nothing
 to install. Right-click an empty part of the bar for Settings.
 
 Or build it, which needs the [.NET 10 SDK](https://dotnet.microsoft.com/download):
 
 ```bash
-git clone https://github.com/DmonGH/Umbra.git
-cd Umbra
+git clone https://github.com/DmonGH/Umbra.git Penumbra
+cd Penumbra
 dotnet publish src\Umbra.Shell -c Release -o artifacts\Umbra
 artifacts\Umbra\Umbra.exe
 ```
@@ -187,63 +187,63 @@ artifacts\Umbra\Umbra.exe
 This fork's releases are not code-signed, so Windows may stop the first launch with *Windows protected
 your PC*. Choose **More info**, then **Run anyway**.
 
-Umbra replaces Explorer's taskbar while it runs: your usual taskbar goes away and Umbra's bar
+Penumbra replaces Explorer's taskbar while it runs: your usual taskbar goes away and Penumbra's bar
 takes its place. **Right-click an empty part of the bar** for **Settings**, the wear heatmap, and
-**Exit Umbra**. Configuration lives in the settings window and in
+**Exit Penumbra**. Configuration lives in the settings window and in
 `%LOCALAPPDATA%\Umbra\settings.txt`.
 
-**It does not start itself until you ask.** Settings → *Start Umbra when I sign in* adds it to
+**It does not start itself until you ask.** Settings → *Start Penumbra when I sign in* adds it to
 your own account's startup programs, where Task Manager's *Startup apps* page can also switch it
 off.
 
 **It tells you when there is a new version, and updates when you say so** (from 0.8.0). Press
-*Update now* and Umbra downloads it, checks it and swaps it in, with your settings kept. This fork's
+*Update now* and Penumbra downloads it, checks it and swaps it in, with your settings kept. This fork's
 builds come from [its own releases](../../releases) and are not signed, so
 what is checked is GitHub's SHA-256 of the file. If the new version does not start, the old one
-comes back. The zip and winget copies get a link to the download page instead. To find out, Umbra asks GitHub once
+comes back. The zip and winget copies get a link to the download page instead. To find out, Penumbra asks GitHub once
 a day which release is the newest. That is the only time it goes online by itself, it sends nothing
 about you or your PC, and GitHub sees your IP address as any website does. Settings → *Updates*
 turns it off.
 
 ## Getting your Windows taskbar back
 
-**To stop using it for now:** right-click the bar → **Exit Umbra**. Your normal taskbar comes
+**To stop using it for now:** right-click the bar → **Exit Penumbra**. Your normal taskbar comes
 back within a second or two, set up the way it was before.
 
 **To remove it completely**, in this order:
 
-1. Right-click the bar → **Settings** → untick *Start Umbra when I sign in*.
-2. Right-click the bar → **Exit Umbra**, and check your normal taskbar is back.
-3. Delete `Umbra.exe`, called `Umbra-…-win-x64.exe` up to 0.7.0 (or the folder you unzipped).
+1. Right-click the bar → **Settings** → untick *Start Penumbra when I sign in*.
+2. Right-click the bar → **Exit Penumbra**, and check your normal taskbar is back.
+3. Delete `Penumbra.exe`, or `Umbra.exe` if you updated from Umbra, called `Umbra-…-win-x64.exe` up to 0.7.0 (or the folder you unzipped).
 4. Delete the folder `%LOCALAPPDATA%\Umbra` — paste that into File Explorer's address bar to get
    there. It holds your settings, pins, the wear history and a log. **Do this step last, and
-   never while your taskbar is missing:** while Umbra is running, or after it crashed, that
-   folder also holds the note of how your taskbar was set up before Umbra hid it, which is what
-   Umbra uses to put it back.
+   never while your taskbar is missing:** while Penumbra is running, or after it crashed, that
+   folder also holds the note of how your taskbar was set up before Penumbra hid it, which is what
+   Penumbra uses to put it back.
 
-Umbra installs nothing else: no service, no Start menu entry, no shortcuts. The one-file download
-also unpacks some of its own runtime into `%TEMP%\.net\Umbra` (or `Umbra-…-win-x64`) the first time it runs;
+Penumbra installs nothing else: no service, no Start menu entry, no shortcuts. The one-file download
+also unpacks some of its own runtime into `%TEMP%\.net\Penumbra` (or `Umbra`, or `Umbra-…-win-x64`) the first time it runs;
 that folder can go too.
 
 If you already deleted the file without step 1, the leftover sign-in entry does nothing. Task
-Manager (`Ctrl+Shift+Esc`) → *Startup apps* → **Umbra** → **Disable** silences it.
+Manager (`Ctrl+Shift+Esc`) → *Startup apps* → **Penumbra** → **Disable** silences it.
 
-**If Umbra crashed or was closed by force and your taskbar is missing:**
+**If Penumbra crashed or was closed by force and your taskbar is missing:**
 
-- **Best: start Umbra again, then right-click it → Exit Umbra.** It notices that the last
+- **Best: start Penumbra again, then right-click it → Exit Penumbra.** It notices that the last
   session did not end properly and puts your taskbar back exactly as it was, including where its
   icons sit and whether it hides itself. Without a taskbar, `Win+E` still opens File Explorer, so
   you can find the file where you left it (usually *Downloads*).
 - **Or restart Windows Explorer:** `Ctrl+Shift+Esc` opens Task Manager; find *Windows Explorer*
   under *Processes*, select it and choose **Restart**. Signing out and back in does the same. The
-  taskbar returns, but this way puts back neither of the two settings Umbra changes, so check
+  taskbar returns, but this way puts back neither of the two settings Penumbra changes, so check
   both in Windows Settings (`Win+I`) → *Personalization* → *Taskbar* → *Taskbar behaviors*:
-  - **Its icons may be on the left**, because a left-aligned Umbra moves them there while it
+  - **Its icons may be on the left**, because a left-aligned Penumbra moves them there while it
     runs. If you had them centred (the Windows 11 default), set *Taskbar alignment* to
     **Center**.
   - **It may hide itself.** If so, untick *Automatically hide the taskbar*.
 
-  Starting Umbra once more and choosing **Exit Umbra** also fixes both, as long as
+  Starting Penumbra once more and choosing **Exit Penumbra** also fixes both, as long as
   `%LOCALAPPDATA%\Umbra` is still there.
 
 Pressing the Windows key on its own does not bring the taskbar back in this state.
@@ -270,11 +270,11 @@ the full tier and motion system · live settings · starting at sign-in · a bar
   the notification area announces each icon — but naming is not operating, and a screen-reader
   user still cannot activate any of it.
 - **The notification area keeps a timer running ten times a second.** That is how it holds its own
-  window in front of Explorer's, and it never stops while Umbra is running. This was listed here as
-  possibly costing more panel life than the rest of Umbra saves, on the theory that a screen being
+  window in front of Explorer's, and it never stops while Penumbra is running. This was listed here as
+  possibly costing more panel life than the rest of Penumbra saves, on the theory that a screen being
   poked constantly never idles and so never runs the panel's own upkeep. **That theory is wrong**:
   Windows does not reset the display idle timer for CPU activity, only for input or an explicit
-  request, and Umbra makes no such request. What the timer actually costs is power — it keeps the
+  request, and Penumbra makes no such request. What the timer actually costs is power — it keeps the
   processor out of its deeper idle states. Smaller, real, and still not measured. Turn the
   notification area off in Settings if you would rather not pay it; everything else keeps working.
 
